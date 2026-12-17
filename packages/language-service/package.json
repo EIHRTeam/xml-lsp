@@ -15,7 +15,7 @@
     }
   },
   "dependencies": {
-    "@eihrteam/xml": "1.0.0",
+    "@eihrteam/xml": "1.1.0",
     "@lezer/common": "1.5.0",
     "@lezer/xml": "1.0.6",
     "@xmldom/xmldom": "0.9.12",

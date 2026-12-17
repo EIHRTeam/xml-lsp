@@ -4,12 +4,12 @@ import type { SchemaModel } from "./schema-model.js"
 export const schema: SchemaModel = {
   "source": "reference/skland-wiki-v1.xsd",
   "version": "1.0",
-  "hash": "bbade900644352de2c11db2b44ba5534c4654f60e37cb1d333f40b6369c6d121",
-  "documentation": "SKLAND Wiki XML, based on @eihrteam/xml 1.0.0. Use the converter to check chapter modes, table geometry, and other conversion rules.",
+  "hash": "077aed4db5e3062930322a77a795f1aa8c2d2c8c71216f80543c9b9f0f6e5ffe",
+  "documentation": "SKLAND Wiki XML, based on @eihrteam/xml 1.1.0. Use the converter to check chapter modes, table geometry, and other conversion rules.",
   "roots": [
     {
       "name": "sklandDocument",
-      "type": "#12"
+      "type": "#13"
     }
   ],
   "simpleTypes": {
@@ -50,7 +50,9 @@ export const schema: SchemaModel = {
       "base": "string",
       "values": [
         "skland",
-        "bilibili"
+        "bilibili",
+        "youtube",
+        "tiktok"
       ]
     },
     "TableHeader": {
@@ -77,19 +79,51 @@ export const schema: SchemaModel = {
     "NonBlankText": {
       "base": "token",
       "minLength": 1
+    },
+    "DraftFlag": {
+      "base": "string",
+      "values": [
+        "true",
+        "false"
+      ]
+    },
+    "TabStyle": {
+      "base": "string",
+      "values": [
+        "text",
+        "image"
+      ]
+    },
+    "BlockFormat": {
+      "base": "string",
+      "values": [
+        "blocks"
+      ]
     }
   },
   "complexTypes": {
+    "ImageField": {
+      "text": "xs:string",
+      "mixed": false,
+      "attributes": [
+        {
+          "name": "xml:space",
+          "type": "xs:string",
+          "required": false
+        }
+      ],
+      "anyAttribute": false
+    },
     "PlainText": {
       "text": "xs:string",
       "mixed": false,
       "attributes": [],
-      "anyAttribute": true
+      "anyAttribute": false
     },
     "Break": {
       "mixed": false,
       "attributes": [],
-      "anyAttribute": true
+      "anyAttribute": false
     },
     "TextWithBreaks": {
       "content": {
@@ -113,11 +147,149 @@ export const schema: SchemaModel = {
       "anyAttribute": false
     },
     "Emoji": {
-      "mixed": false,
+      "mixed": true,
       "attributes": [
         {
           "name": "id",
           "type": "NonBlankText",
+          "required": true
+        }
+      ],
+      "anyAttribute": true
+    },
+    "LinkText": {
+      "content": {
+        "kind": "choice",
+        "min": 0,
+        "max": null,
+        "children": [
+          {
+            "kind": "element",
+            "min": 1,
+            "max": 1,
+            "element": {
+              "name": "br",
+              "type": "Break"
+            }
+          },
+          {
+            "kind": "element",
+            "min": 1,
+            "max": 1,
+            "element": {
+              "name": "b",
+              "type": "LinkText"
+            }
+          },
+          {
+            "kind": "element",
+            "min": 1,
+            "max": 1,
+            "element": {
+              "name": "i",
+              "type": "LinkText"
+            }
+          },
+          {
+            "kind": "element",
+            "min": 1,
+            "max": 1,
+            "element": {
+              "name": "u",
+              "type": "LinkText"
+            }
+          },
+          {
+            "kind": "element",
+            "min": 1,
+            "max": 1,
+            "element": {
+              "name": "s",
+              "type": "LinkText"
+            }
+          },
+          {
+            "kind": "element",
+            "min": 1,
+            "max": 1,
+            "element": {
+              "name": "color",
+              "type": "LinkColor"
+            }
+          }
+        ]
+      },
+      "mixed": true,
+      "attributes": [],
+      "anyAttribute": false
+    },
+    "LinkColor": {
+      "content": {
+        "kind": "choice",
+        "min": 0,
+        "max": null,
+        "children": [
+          {
+            "kind": "element",
+            "min": 1,
+            "max": 1,
+            "element": {
+              "name": "br",
+              "type": "Break"
+            }
+          },
+          {
+            "kind": "element",
+            "min": 1,
+            "max": 1,
+            "element": {
+              "name": "b",
+              "type": "LinkText"
+            }
+          },
+          {
+            "kind": "element",
+            "min": 1,
+            "max": 1,
+            "element": {
+              "name": "i",
+              "type": "LinkText"
+            }
+          },
+          {
+            "kind": "element",
+            "min": 1,
+            "max": 1,
+            "element": {
+              "name": "u",
+              "type": "LinkText"
+            }
+          },
+          {
+            "kind": "element",
+            "min": 1,
+            "max": 1,
+            "element": {
+              "name": "s",
+              "type": "LinkText"
+            }
+          },
+          {
+            "kind": "element",
+            "min": 1,
+            "max": 1,
+            "element": {
+              "name": "color",
+              "type": "LinkColor"
+            }
+          }
+        ]
+      },
+      "mixed": true,
+      "attributes": [
+        {
+          "name": "value",
+          "type": "NonEmptyString",
           "required": true
         }
       ],
@@ -146,17 +318,62 @@ export const schema: SchemaModel = {
     },
     "#2": {
       "content": {
-        "kind": "sequence",
-        "min": 1,
-        "max": 1,
+        "kind": "choice",
+        "min": 0,
+        "max": null,
         "children": [
           {
             "kind": "element",
-            "min": 0,
-            "max": null,
+            "min": 1,
+            "max": 1,
             "element": {
               "name": "br",
               "type": "Break"
+            }
+          },
+          {
+            "kind": "element",
+            "min": 1,
+            "max": 1,
+            "element": {
+              "name": "b",
+              "type": "LinkText"
+            }
+          },
+          {
+            "kind": "element",
+            "min": 1,
+            "max": 1,
+            "element": {
+              "name": "i",
+              "type": "LinkText"
+            }
+          },
+          {
+            "kind": "element",
+            "min": 1,
+            "max": 1,
+            "element": {
+              "name": "u",
+              "type": "LinkText"
+            }
+          },
+          {
+            "kind": "element",
+            "min": 1,
+            "max": 1,
+            "element": {
+              "name": "s",
+              "type": "LinkText"
+            }
+          },
+          {
+            "kind": "element",
+            "min": 1,
+            "max": 1,
+            "element": {
+              "name": "color",
+              "type": "LinkColor"
             }
           }
         ]
@@ -176,7 +393,7 @@ export const schema: SchemaModel = {
       "attributes": [
         {
           "name": "type",
-          "type": "EntryType",
+          "type": "NonEmptyString",
           "required": true
         },
         {
@@ -322,7 +539,7 @@ export const schema: SchemaModel = {
       },
       "mixed": true,
       "attributes": [],
-      "anyAttribute": true
+      "anyAttribute": false
     },
     "CellInlineContent": {
       "content": {
@@ -454,7 +671,7 @@ export const schema: SchemaModel = {
       },
       "mixed": true,
       "attributes": [],
-      "anyAttribute": true
+      "anyAttribute": false
     },
     "AnnotationInlineContent": {
       "content": {
@@ -577,7 +794,7 @@ export const schema: SchemaModel = {
       },
       "mixed": true,
       "attributes": [],
-      "anyAttribute": true
+      "anyAttribute": false
     },
     "ColorContent": {
       "content": {
@@ -711,11 +928,11 @@ export const schema: SchemaModel = {
       "attributes": [
         {
           "name": "value",
-          "type": "ColorValue",
+          "type": "NonEmptyString",
           "required": true
         }
       ],
-      "anyAttribute": true
+      "anyAttribute": false
     },
     "CellColorContent": {
       "content": {
@@ -849,11 +1066,11 @@ export const schema: SchemaModel = {
       "attributes": [
         {
           "name": "value",
-          "type": "ColorValue",
+          "type": "NonEmptyString",
           "required": true
         }
       ],
-      "anyAttribute": true
+      "anyAttribute": false
     },
     "AnnotationColorContent": {
       "content": {
@@ -978,11 +1195,140 @@ export const schema: SchemaModel = {
       "attributes": [
         {
           "name": "value",
-          "type": "ColorValue",
+          "type": "NonEmptyString",
           "required": true
         }
       ],
-      "anyAttribute": true
+      "anyAttribute": false
+    },
+    "AnnotationTitle": {
+      "content": {
+        "kind": "sequence",
+        "min": 0,
+        "max": null,
+        "children": [
+          {
+            "kind": "choice",
+            "min": 1,
+            "max": 1,
+            "children": [
+              {
+                "kind": "sequence",
+                "min": 1,
+                "max": 1,
+                "children": [
+                  {
+                    "kind": "choice",
+                    "min": 1,
+                    "max": 1,
+                    "children": [
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "br",
+                          "type": "Break"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "emoji",
+                          "type": "Emoji"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "pron",
+                          "type": "#1"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "a",
+                          "type": "#2"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "entry",
+                          "type": "#3"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "b",
+                  "type": "AnnotationInlineContent"
+                }
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "i",
+                  "type": "AnnotationInlineContent"
+                }
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "u",
+                  "type": "AnnotationInlineContent"
+                }
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "s",
+                  "type": "AnnotationInlineContent"
+                }
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "color",
+                  "type": "AnnotationColorContent"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "mixed": true,
+      "attributes": [
+        {
+          "name": "xml:space",
+          "type": "xs:string",
+          "required": false
+        }
+      ],
+      "anyAttribute": false
     },
     "Annotation": {
       "content": {
@@ -996,7 +1342,7 @@ export const schema: SchemaModel = {
             "max": 1,
             "element": {
               "name": "title",
-              "type": "AnnotationInlineContent"
+              "type": "AnnotationTitle"
             }
           },
           {
@@ -1012,7 +1358,7 @@ export const schema: SchemaModel = {
       },
       "mixed": false,
       "attributes": [],
-      "anyAttribute": true
+      "anyAttribute": false
     },
     "CellAnnotation": {
       "content": {
@@ -1026,7 +1372,7 @@ export const schema: SchemaModel = {
             "max": 1,
             "element": {
               "name": "title",
-              "type": "AnnotationInlineContent"
+              "type": "AnnotationTitle"
             }
           },
           {
@@ -1042,9 +1388,20 @@ export const schema: SchemaModel = {
       },
       "mixed": false,
       "attributes": [],
-      "anyAttribute": true
+      "anyAttribute": false
     },
     "#4": {
+      "mixed": true,
+      "attributes": [
+        {
+          "name": "href",
+          "type": "xs:string",
+          "required": false
+        }
+      ],
+      "anyAttribute": true
+    },
+    "#5": {
       "mixed": false,
       "attributes": [
         {
@@ -1055,9 +1412,56 @@ export const schema: SchemaModel = {
       ],
       "anyAttribute": true
     },
-    "#5": {
+    "#7": {
       "mixed": false,
       "attributes": [
+        {
+          "name": "url",
+          "type": "xs:string",
+          "required": false
+        },
+        {
+          "name": "description",
+          "type": "xs:string",
+          "required": false
+        }
+      ],
+      "anyAttribute": true
+    },
+    "#6": {
+      "content": {
+        "kind": "sequence",
+        "min": 1,
+        "max": 1,
+        "children": [
+          {
+            "kind": "element",
+            "min": 0,
+            "max": 1,
+            "element": {
+              "name": "cover",
+              "type": "#7"
+            }
+          }
+        ]
+      },
+      "mixed": false,
+      "attributes": [
+        {
+          "name": "url",
+          "type": "xs:string",
+          "required": false
+        },
+        {
+          "name": "width",
+          "type": "xs:string",
+          "required": false
+        },
+        {
+          "name": "height",
+          "type": "xs:string",
+          "required": false
+        },
         {
           "name": "kind",
           "type": "VideoKind",
@@ -1476,6 +1880,307 @@ export const schema: SchemaModel = {
       ],
       "anyAttribute": true
     },
+    "DocumentBody": {
+      "content": {
+        "kind": "sequence",
+        "min": 0,
+        "max": null,
+        "children": [
+          {
+            "kind": "choice",
+            "min": 1,
+            "max": 1,
+            "children": [
+              {
+                "kind": "sequence",
+                "min": 1,
+                "max": 1,
+                "children": [
+                  {
+                    "kind": "choice",
+                    "min": 1,
+                    "max": 1,
+                    "children": [
+                      {
+                        "kind": "sequence",
+                        "min": 1,
+                        "max": 1,
+                        "children": [
+                          {
+                            "kind": "choice",
+                            "min": 1,
+                            "max": 1,
+                            "children": [
+                              {
+                                "kind": "sequence",
+                                "min": 1,
+                                "max": 1,
+                                "children": [
+                                  {
+                                    "kind": "choice",
+                                    "min": 1,
+                                    "max": 1,
+                                    "children": [
+                                      {
+                                        "kind": "element",
+                                        "min": 1,
+                                        "max": 1,
+                                        "element": {
+                                          "name": "br",
+                                          "type": "Break"
+                                        }
+                                      },
+                                      {
+                                        "kind": "element",
+                                        "min": 1,
+                                        "max": 1,
+                                        "element": {
+                                          "name": "emoji",
+                                          "type": "Emoji"
+                                        }
+                                      },
+                                      {
+                                        "kind": "element",
+                                        "min": 1,
+                                        "max": 1,
+                                        "element": {
+                                          "name": "pron",
+                                          "type": "#1"
+                                        }
+                                      },
+                                      {
+                                        "kind": "element",
+                                        "min": 1,
+                                        "max": 1,
+                                        "element": {
+                                          "name": "a",
+                                          "type": "#2"
+                                        }
+                                      },
+                                      {
+                                        "kind": "element",
+                                        "min": 1,
+                                        "max": 1,
+                                        "element": {
+                                          "name": "entry",
+                                          "type": "#3"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "b",
+                                  "type": "InlineContent"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "i",
+                                  "type": "InlineContent"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "u",
+                                  "type": "InlineContent"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "s",
+                                  "type": "InlineContent"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "color",
+                                  "type": "ColorContent"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "annotation",
+                                  "type": "Annotation"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "sequence",
+                        "min": 1,
+                        "max": 1,
+                        "children": [
+                          {
+                            "kind": "choice",
+                            "min": 1,
+                            "max": 1,
+                            "children": [
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "link-card",
+                                  "type": "#4"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "extension",
+                                  "type": "xs:anyType",
+                                  "documentation": "One opaque element, nested directly or escaped as XML text."
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "img",
+                                  "type": "ImageBlock"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "line",
+                                  "type": "#5"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "video",
+                                  "type": "#6"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "p",
+                          "type": "Align"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "h1",
+                          "type": "Align"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "h2",
+                          "type": "Align"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "h3",
+                          "type": "Align"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "align",
+                          "type": "Align"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "quote",
+                          "type": "BodyContent"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "ul",
+                          "type": "List"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "ol",
+                          "type": "List"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "table",
+                  "type": "ComplexTable"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "mixed": true,
+      "attributes": [],
+      "anyAttribute": false
+    },
     "BodyContent": {
       "content": {
         "kind": "sequence",
@@ -1639,6 +2344,25 @@ export const schema: SchemaModel = {
                                 "min": 1,
                                 "max": 1,
                                 "element": {
+                                  "name": "link-card",
+                                  "type": "#4"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "extension",
+                                  "type": "xs:anyType",
+                                  "documentation": "One opaque element, nested directly or escaped as XML text."
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
                                   "name": "img",
                                   "type": "ImageBlock"
                                 }
@@ -1649,7 +2373,7 @@ export const schema: SchemaModel = {
                                 "max": 1,
                                 "element": {
                                   "name": "line",
-                                  "type": "#4"
+                                  "type": "#5"
                                 }
                               },
                               {
@@ -1658,7 +2382,7 @@ export const schema: SchemaModel = {
                                 "max": 1,
                                 "element": {
                                   "name": "video",
-                                  "type": "#5"
+                                  "type": "#6"
                                 }
                               }
                             ]
@@ -1670,8 +2394,17 @@ export const schema: SchemaModel = {
                         "min": 1,
                         "max": 1,
                         "element": {
+                          "name": "p",
+                          "type": "Align"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
                           "name": "h1",
-                          "type": "InlineContent"
+                          "type": "Align"
                         }
                       },
                       {
@@ -1680,7 +2413,7 @@ export const schema: SchemaModel = {
                         "max": 1,
                         "element": {
                           "name": "h2",
-                          "type": "InlineContent"
+                          "type": "Align"
                         }
                       },
                       {
@@ -1689,7 +2422,7 @@ export const schema: SchemaModel = {
                         "max": 1,
                         "element": {
                           "name": "h3",
-                          "type": "InlineContent"
+                          "type": "Align"
                         }
                       },
                       {
@@ -1751,240 +2484,275 @@ export const schema: SchemaModel = {
     },
     "CellContent": {
       "content": {
-        "kind": "choice",
+        "kind": "sequence",
         "min": 0,
         "max": null,
         "children": [
           {
-            "kind": "sequence",
+            "kind": "choice",
             "min": 1,
             "max": 1,
             "children": [
               {
-                "kind": "choice",
+                "kind": "sequence",
                 "min": 1,
                 "max": 1,
                 "children": [
                   {
-                    "kind": "sequence",
+                    "kind": "choice",
                     "min": 1,
                     "max": 1,
                     "children": [
                       {
-                        "kind": "choice",
+                        "kind": "sequence",
                         "min": 1,
                         "max": 1,
                         "children": [
                           {
-                            "kind": "element",
+                            "kind": "choice",
                             "min": 1,
                             "max": 1,
-                            "element": {
-                              "name": "br",
-                              "type": "Break"
-                            }
-                          },
-                          {
-                            "kind": "element",
-                            "min": 1,
-                            "max": 1,
-                            "element": {
-                              "name": "emoji",
-                              "type": "Emoji"
-                            }
-                          },
-                          {
-                            "kind": "element",
-                            "min": 1,
-                            "max": 1,
-                            "element": {
-                              "name": "pron",
-                              "type": "#1"
-                            }
-                          },
-                          {
-                            "kind": "element",
-                            "min": 1,
-                            "max": 1,
-                            "element": {
-                              "name": "a",
-                              "type": "#2"
-                            }
-                          },
-                          {
-                            "kind": "element",
-                            "min": 1,
-                            "max": 1,
-                            "element": {
-                              "name": "entry",
-                              "type": "#3"
-                            }
+                            "children": [
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "br",
+                                  "type": "Break"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "emoji",
+                                  "type": "Emoji"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "pron",
+                                  "type": "#1"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "a",
+                                  "type": "#2"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "entry",
+                                  "type": "#3"
+                                }
+                              }
+                            ]
                           }
                         ]
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "b",
+                          "type": "CellInlineContent"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "i",
+                          "type": "CellInlineContent"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "u",
+                          "type": "CellInlineContent"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "s",
+                          "type": "CellInlineContent"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "color",
+                          "type": "CellColorContent"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "annotation",
+                          "type": "CellAnnotation"
+                        }
                       }
                     ]
-                  },
-                  {
-                    "kind": "element",
-                    "min": 1,
-                    "max": 1,
-                    "element": {
-                      "name": "b",
-                      "type": "CellInlineContent"
-                    }
-                  },
-                  {
-                    "kind": "element",
-                    "min": 1,
-                    "max": 1,
-                    "element": {
-                      "name": "i",
-                      "type": "CellInlineContent"
-                    }
-                  },
-                  {
-                    "kind": "element",
-                    "min": 1,
-                    "max": 1,
-                    "element": {
-                      "name": "u",
-                      "type": "CellInlineContent"
-                    }
-                  },
-                  {
-                    "kind": "element",
-                    "min": 1,
-                    "max": 1,
-                    "element": {
-                      "name": "s",
-                      "type": "CellInlineContent"
-                    }
-                  },
-                  {
-                    "kind": "element",
-                    "min": 1,
-                    "max": 1,
-                    "element": {
-                      "name": "color",
-                      "type": "CellColorContent"
-                    }
-                  },
-                  {
-                    "kind": "element",
-                    "min": 1,
-                    "max": 1,
-                    "element": {
-                      "name": "annotation",
-                      "type": "CellAnnotation"
-                    }
                   }
                 ]
-              }
-            ]
-          },
-          {
-            "kind": "sequence",
-            "min": 1,
-            "max": 1,
-            "children": [
+              },
               {
-                "kind": "choice",
+                "kind": "sequence",
                 "min": 1,
                 "max": 1,
                 "children": [
                   {
-                    "kind": "element",
+                    "kind": "choice",
                     "min": 1,
                     "max": 1,
-                    "element": {
-                      "name": "img",
-                      "type": "ImageBlock"
-                    }
-                  },
-                  {
-                    "kind": "element",
-                    "min": 1,
-                    "max": 1,
-                    "element": {
-                      "name": "line",
-                      "type": "#4"
-                    }
-                  },
-                  {
-                    "kind": "element",
-                    "min": 1,
-                    "max": 1,
-                    "element": {
-                      "name": "video",
-                      "type": "#5"
-                    }
+                    "children": [
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "link-card",
+                          "type": "#4"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "extension",
+                          "type": "xs:anyType",
+                          "documentation": "One opaque element, nested directly or escaped as XML text."
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "img",
+                          "type": "ImageBlock"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "line",
+                          "type": "#5"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "video",
+                          "type": "#6"
+                        }
+                      }
+                    ]
                   }
                 ]
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "p",
+                  "type": "CellAlign"
+                }
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "h1",
+                  "type": "CellAlign"
+                }
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "h2",
+                  "type": "CellAlign"
+                }
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "h3",
+                  "type": "CellAlign"
+                }
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "align",
+                  "type": "CellAlign"
+                }
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "quote",
+                  "type": "CellContent"
+                }
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "ul",
+                  "type": "CellList"
+                }
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "ol",
+                  "type": "CellList"
+                }
               }
             ]
-          },
-          {
-            "kind": "element",
-            "min": 1,
-            "max": 1,
-            "element": {
-              "name": "h1",
-              "type": "CellInlineContent"
-            }
-          },
-          {
-            "kind": "element",
-            "min": 1,
-            "max": 1,
-            "element": {
-              "name": "h2",
-              "type": "CellInlineContent"
-            }
-          },
-          {
-            "kind": "element",
-            "min": 1,
-            "max": 1,
-            "element": {
-              "name": "h3",
-              "type": "CellInlineContent"
-            }
-          },
-          {
-            "kind": "element",
-            "min": 1,
-            "max": 1,
-            "element": {
-              "name": "align",
-              "type": "CellAlign"
-            }
-          },
-          {
-            "kind": "element",
-            "min": 1,
-            "max": 1,
-            "element": {
-              "name": "quote",
-              "type": "CellContent"
-            }
-          },
-          {
-            "kind": "element",
-            "min": 1,
-            "max": 1,
-            "element": {
-              "name": "ul",
-              "type": "CellList"
-            }
-          },
-          {
-            "kind": "element",
-            "min": 1,
-            "max": 1,
-            "element": {
-              "name": "ol",
-              "type": "CellList"
-            }
           }
         ]
       },
@@ -2141,6 +2909,25 @@ export const schema: SchemaModel = {
                             "min": 1,
                             "max": 1,
                             "element": {
+                              "name": "link-card",
+                              "type": "#4"
+                            }
+                          },
+                          {
+                            "kind": "element",
+                            "min": 1,
+                            "max": 1,
+                            "element": {
+                              "name": "extension",
+                              "type": "xs:anyType",
+                              "documentation": "One opaque element, nested directly or escaped as XML text."
+                            }
+                          },
+                          {
+                            "kind": "element",
+                            "min": 1,
+                            "max": 1,
+                            "element": {
                               "name": "img",
                               "type": "ImageBlock"
                             }
@@ -2151,7 +2938,7 @@ export const schema: SchemaModel = {
                             "max": 1,
                             "element": {
                               "name": "line",
-                              "type": "#4"
+                              "type": "#5"
                             }
                           },
                           {
@@ -2160,7 +2947,7 @@ export const schema: SchemaModel = {
                             "max": 1,
                             "element": {
                               "name": "video",
-                              "type": "#5"
+                              "type": "#6"
                             }
                           }
                         ]
@@ -2172,8 +2959,17 @@ export const schema: SchemaModel = {
                     "min": 1,
                     "max": 1,
                     "element": {
+                      "name": "p",
+                      "type": "AnnotationAlign"
+                    }
+                  },
+                  {
+                    "kind": "element",
+                    "min": 1,
+                    "max": 1,
+                    "element": {
                       "name": "h1",
-                      "type": "AnnotationInlineContent"
+                      "type": "AnnotationAlign"
                     }
                   },
                   {
@@ -2182,7 +2978,7 @@ export const schema: SchemaModel = {
                     "max": 1,
                     "element": {
                       "name": "h2",
-                      "type": "AnnotationInlineContent"
+                      "type": "AnnotationAlign"
                     }
                   },
                   {
@@ -2191,7 +2987,7 @@ export const schema: SchemaModel = {
                     "max": 1,
                     "element": {
                       "name": "h3",
-                      "type": "AnnotationInlineContent"
+                      "type": "AnnotationAlign"
                     }
                   },
                   {
@@ -2398,6 +3194,25 @@ export const schema: SchemaModel = {
                             "min": 1,
                             "max": 1,
                             "element": {
+                              "name": "link-card",
+                              "type": "#4"
+                            }
+                          },
+                          {
+                            "kind": "element",
+                            "min": 1,
+                            "max": 1,
+                            "element": {
+                              "name": "extension",
+                              "type": "xs:anyType",
+                              "documentation": "One opaque element, nested directly or escaped as XML text."
+                            }
+                          },
+                          {
+                            "kind": "element",
+                            "min": 1,
+                            "max": 1,
+                            "element": {
                               "name": "img",
                               "type": "ImageBlock"
                             }
@@ -2408,7 +3223,7 @@ export const schema: SchemaModel = {
                             "max": 1,
                             "element": {
                               "name": "line",
-                              "type": "#4"
+                              "type": "#5"
                             }
                           },
                           {
@@ -2417,7 +3232,7 @@ export const schema: SchemaModel = {
                             "max": 1,
                             "element": {
                               "name": "video",
-                              "type": "#5"
+                              "type": "#6"
                             }
                           }
                         ]
@@ -2429,8 +3244,17 @@ export const schema: SchemaModel = {
                     "min": 1,
                     "max": 1,
                     "element": {
+                      "name": "p",
+                      "type": "AnnotationAlign"
+                    }
+                  },
+                  {
+                    "kind": "element",
+                    "min": 1,
+                    "max": 1,
+                    "element": {
                       "name": "h1",
-                      "type": "AnnotationInlineContent"
+                      "type": "AnnotationAlign"
                     }
                   },
                   {
@@ -2439,7 +3263,7 @@ export const schema: SchemaModel = {
                     "max": 1,
                     "element": {
                       "name": "h2",
-                      "type": "AnnotationInlineContent"
+                      "type": "AnnotationAlign"
                     }
                   },
                   {
@@ -2448,7 +3272,7 @@ export const schema: SchemaModel = {
                     "max": 1,
                     "element": {
                       "name": "h3",
-                      "type": "AnnotationInlineContent"
+                      "type": "AnnotationAlign"
                     }
                   },
                   {
@@ -2681,6 +3505,33 @@ export const schema: SchemaModel = {
       "attributes": [],
       "anyAttribute": true
     },
+    "ImageCaption": {
+      "content": {
+        "kind": "sequence",
+        "min": 1,
+        "max": 1,
+        "children": [
+          {
+            "kind": "element",
+            "min": 0,
+            "max": null,
+            "element": {
+              "name": "br",
+              "type": "Break"
+            }
+          }
+        ]
+      },
+      "mixed": true,
+      "attributes": [
+        {
+          "name": "xml:space",
+          "type": "xs:string",
+          "required": false
+        }
+      ],
+      "anyAttribute": false
+    },
     "ImageBlock": {
       "content": {
         "kind": "all",
@@ -2693,7 +3544,7 @@ export const schema: SchemaModel = {
             "max": 1,
             "element": {
               "name": "id",
-              "type": "PlainText"
+              "type": "ImageField"
             }
           },
           {
@@ -2702,7 +3553,7 @@ export const schema: SchemaModel = {
             "max": 1,
             "element": {
               "name": "format",
-              "type": "PlainText"
+              "type": "ImageField"
             }
           },
           {
@@ -2711,7 +3562,7 @@ export const schema: SchemaModel = {
             "max": 1,
             "element": {
               "name": "width",
-              "type": "PlainText"
+              "type": "ImageField"
             }
           },
           {
@@ -2720,7 +3571,7 @@ export const schema: SchemaModel = {
             "max": 1,
             "element": {
               "name": "height",
-              "type": "PlainText"
+              "type": "ImageField"
             }
           },
           {
@@ -2729,7 +3580,25 @@ export const schema: SchemaModel = {
             "max": 1,
             "element": {
               "name": "size",
-              "type": "PlainText"
+              "type": "ImageField"
+            }
+          },
+          {
+            "kind": "element",
+            "min": 0,
+            "max": 1,
+            "element": {
+              "name": "isAIGC",
+              "type": "ImageField"
+            }
+          },
+          {
+            "kind": "element",
+            "min": 0,
+            "max": 1,
+            "element": {
+              "name": "clientWidth",
+              "type": "ImageField"
             }
           },
           {
@@ -2738,7 +3607,7 @@ export const schema: SchemaModel = {
             "max": 1,
             "element": {
               "name": "url",
-              "type": "PlainText"
+              "type": "ImageField"
             }
           },
           {
@@ -2747,7 +3616,7 @@ export const schema: SchemaModel = {
             "max": 1,
             "element": {
               "name": "description",
-              "type": "TextWithBreaks"
+              "type": "ImageCaption"
             }
           }
         ]
@@ -2758,240 +3627,275 @@ export const schema: SchemaModel = {
     },
     "ComplexCell": {
       "content": {
-        "kind": "choice",
+        "kind": "sequence",
         "min": 0,
         "max": null,
         "children": [
           {
-            "kind": "sequence",
+            "kind": "choice",
             "min": 1,
             "max": 1,
             "children": [
               {
-                "kind": "choice",
+                "kind": "sequence",
                 "min": 1,
                 "max": 1,
                 "children": [
                   {
-                    "kind": "sequence",
+                    "kind": "choice",
                     "min": 1,
                     "max": 1,
                     "children": [
                       {
-                        "kind": "choice",
+                        "kind": "sequence",
                         "min": 1,
                         "max": 1,
                         "children": [
                           {
-                            "kind": "element",
+                            "kind": "choice",
                             "min": 1,
                             "max": 1,
-                            "element": {
-                              "name": "br",
-                              "type": "Break"
-                            }
-                          },
-                          {
-                            "kind": "element",
-                            "min": 1,
-                            "max": 1,
-                            "element": {
-                              "name": "emoji",
-                              "type": "Emoji"
-                            }
-                          },
-                          {
-                            "kind": "element",
-                            "min": 1,
-                            "max": 1,
-                            "element": {
-                              "name": "pron",
-                              "type": "#1"
-                            }
-                          },
-                          {
-                            "kind": "element",
-                            "min": 1,
-                            "max": 1,
-                            "element": {
-                              "name": "a",
-                              "type": "#2"
-                            }
-                          },
-                          {
-                            "kind": "element",
-                            "min": 1,
-                            "max": 1,
-                            "element": {
-                              "name": "entry",
-                              "type": "#3"
-                            }
+                            "children": [
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "br",
+                                  "type": "Break"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "emoji",
+                                  "type": "Emoji"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "pron",
+                                  "type": "#1"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "a",
+                                  "type": "#2"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "entry",
+                                  "type": "#3"
+                                }
+                              }
+                            ]
                           }
                         ]
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "b",
+                          "type": "CellInlineContent"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "i",
+                          "type": "CellInlineContent"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "u",
+                          "type": "CellInlineContent"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "s",
+                          "type": "CellInlineContent"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "color",
+                          "type": "CellColorContent"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "annotation",
+                          "type": "CellAnnotation"
+                        }
                       }
                     ]
-                  },
-                  {
-                    "kind": "element",
-                    "min": 1,
-                    "max": 1,
-                    "element": {
-                      "name": "b",
-                      "type": "CellInlineContent"
-                    }
-                  },
-                  {
-                    "kind": "element",
-                    "min": 1,
-                    "max": 1,
-                    "element": {
-                      "name": "i",
-                      "type": "CellInlineContent"
-                    }
-                  },
-                  {
-                    "kind": "element",
-                    "min": 1,
-                    "max": 1,
-                    "element": {
-                      "name": "u",
-                      "type": "CellInlineContent"
-                    }
-                  },
-                  {
-                    "kind": "element",
-                    "min": 1,
-                    "max": 1,
-                    "element": {
-                      "name": "s",
-                      "type": "CellInlineContent"
-                    }
-                  },
-                  {
-                    "kind": "element",
-                    "min": 1,
-                    "max": 1,
-                    "element": {
-                      "name": "color",
-                      "type": "CellColorContent"
-                    }
-                  },
-                  {
-                    "kind": "element",
-                    "min": 1,
-                    "max": 1,
-                    "element": {
-                      "name": "annotation",
-                      "type": "CellAnnotation"
-                    }
                   }
                 ]
-              }
-            ]
-          },
-          {
-            "kind": "sequence",
-            "min": 1,
-            "max": 1,
-            "children": [
+              },
               {
-                "kind": "choice",
+                "kind": "sequence",
                 "min": 1,
                 "max": 1,
                 "children": [
                   {
-                    "kind": "element",
+                    "kind": "choice",
                     "min": 1,
                     "max": 1,
-                    "element": {
-                      "name": "img",
-                      "type": "ImageBlock"
-                    }
-                  },
-                  {
-                    "kind": "element",
-                    "min": 1,
-                    "max": 1,
-                    "element": {
-                      "name": "line",
-                      "type": "#4"
-                    }
-                  },
-                  {
-                    "kind": "element",
-                    "min": 1,
-                    "max": 1,
-                    "element": {
-                      "name": "video",
-                      "type": "#5"
-                    }
+                    "children": [
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "link-card",
+                          "type": "#4"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "extension",
+                          "type": "xs:anyType",
+                          "documentation": "One opaque element, nested directly or escaped as XML text."
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "img",
+                          "type": "ImageBlock"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "line",
+                          "type": "#5"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "video",
+                          "type": "#6"
+                        }
+                      }
+                    ]
                   }
                 ]
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "p",
+                  "type": "CellAlign"
+                }
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "h1",
+                  "type": "CellAlign"
+                }
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "h2",
+                  "type": "CellAlign"
+                }
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "h3",
+                  "type": "CellAlign"
+                }
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "align",
+                  "type": "CellAlign"
+                }
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "quote",
+                  "type": "CellContent"
+                }
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "ul",
+                  "type": "CellList"
+                }
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "ol",
+                  "type": "CellList"
+                }
               }
             ]
-          },
-          {
-            "kind": "element",
-            "min": 1,
-            "max": 1,
-            "element": {
-              "name": "h1",
-              "type": "CellInlineContent"
-            }
-          },
-          {
-            "kind": "element",
-            "min": 1,
-            "max": 1,
-            "element": {
-              "name": "h2",
-              "type": "CellInlineContent"
-            }
-          },
-          {
-            "kind": "element",
-            "min": 1,
-            "max": 1,
-            "element": {
-              "name": "h3",
-              "type": "CellInlineContent"
-            }
-          },
-          {
-            "kind": "element",
-            "min": 1,
-            "max": 1,
-            "element": {
-              "name": "align",
-              "type": "CellAlign"
-            }
-          },
-          {
-            "kind": "element",
-            "min": 1,
-            "max": 1,
-            "element": {
-              "name": "quote",
-              "type": "CellContent"
-            }
-          },
-          {
-            "kind": "element",
-            "min": 1,
-            "max": 1,
-            "element": {
-              "name": "ul",
-              "type": "CellList"
-            }
-          },
-          {
-            "kind": "element",
-            "min": 1,
-            "max": 1,
-            "element": {
-              "name": "ol",
-              "type": "CellList"
-            }
           }
         ]
       },
@@ -3009,6 +3913,16 @@ export const schema: SchemaModel = {
         },
         {
           "name": "colspan",
+          "type": "xs:string",
+          "required": false
+        },
+        {
+          "name": "background",
+          "type": "xs:string",
+          "required": false
+        },
+        {
+          "name": "valign",
           "type": "xs:string",
           "required": false
         }
@@ -3164,6 +4078,25 @@ export const schema: SchemaModel = {
                             "min": 1,
                             "max": 1,
                             "element": {
+                              "name": "link-card",
+                              "type": "#4"
+                            }
+                          },
+                          {
+                            "kind": "element",
+                            "min": 1,
+                            "max": 1,
+                            "element": {
+                              "name": "extension",
+                              "type": "xs:anyType",
+                              "documentation": "One opaque element, nested directly or escaped as XML text."
+                            }
+                          },
+                          {
+                            "kind": "element",
+                            "min": 1,
+                            "max": 1,
+                            "element": {
                               "name": "img",
                               "type": "ImageBlock"
                             }
@@ -3174,7 +4107,7 @@ export const schema: SchemaModel = {
                             "max": 1,
                             "element": {
                               "name": "line",
-                              "type": "#4"
+                              "type": "#5"
                             }
                           },
                           {
@@ -3183,7 +4116,7 @@ export const schema: SchemaModel = {
                             "max": 1,
                             "element": {
                               "name": "video",
-                              "type": "#5"
+                              "type": "#6"
                             }
                           }
                         ]
@@ -3195,8 +4128,17 @@ export const schema: SchemaModel = {
                     "min": 1,
                     "max": 1,
                     "element": {
+                      "name": "p",
+                      "type": "AnnotationAlign"
+                    }
+                  },
+                  {
+                    "kind": "element",
+                    "min": 1,
+                    "max": 1,
+                    "element": {
                       "name": "h1",
-                      "type": "AnnotationInlineContent"
+                      "type": "AnnotationAlign"
                     }
                   },
                   {
@@ -3205,7 +4147,7 @@ export const schema: SchemaModel = {
                     "max": 1,
                     "element": {
                       "name": "h2",
-                      "type": "AnnotationInlineContent"
+                      "type": "AnnotationAlign"
                     }
                   },
                   {
@@ -3214,7 +4156,7 @@ export const schema: SchemaModel = {
                     "max": 1,
                     "element": {
                       "name": "h3",
-                      "type": "AnnotationInlineContent"
+                      "type": "AnnotationAlign"
                     }
                   },
                   {
@@ -3273,6 +4215,16 @@ export const schema: SchemaModel = {
         },
         {
           "name": "colspan",
+          "type": "xs:string",
+          "required": false
+        },
+        {
+          "name": "background",
+          "type": "xs:string",
+          "required": false
+        },
+        {
+          "name": "valign",
           "type": "xs:string",
           "required": false
         }
@@ -3366,6 +4318,22 @@ export const schema: SchemaModel = {
         {
           "name": "widths",
           "type": "xs:string",
+          "required": false,
+          "documentation": "Comma-separated widths. An empty string selects automatic sizing."
+        },
+        {
+          "name": "description",
+          "type": "xs:string",
+          "required": false
+        },
+        {
+          "name": "horizontalBorders",
+          "type": "xs:string",
+          "required": false
+        },
+        {
+          "name": "verticalBorders",
+          "type": "xs:string",
           "required": false
         }
       ],
@@ -3398,12 +4366,28 @@ export const schema: SchemaModel = {
         {
           "name": "widths",
           "type": "xs:string",
+          "required": false,
+          "documentation": "Comma-separated widths. An empty string selects automatic sizing."
+        },
+        {
+          "name": "description",
+          "type": "xs:string",
+          "required": false
+        },
+        {
+          "name": "horizontalBorders",
+          "type": "xs:string",
+          "required": false
+        },
+        {
+          "name": "verticalBorders",
+          "type": "xs:string",
           "required": false
         }
       ],
       "anyAttribute": true
     },
-    "#6": {
+    "#8": {
       "content": {
         "kind": "sequence",
         "min": 1,
@@ -3426,9 +4410,14 @@ export const schema: SchemaModel = {
           "name": "label",
           "type": "xs:string",
           "required": false
+        },
+        {
+          "name": "xml:space",
+          "type": "xs:string",
+          "required": false
         }
       ],
-      "anyAttribute": true
+      "anyAttribute": false
     },
     "SimpleRow": {
       "content": {
@@ -3438,18 +4427,18 @@ export const schema: SchemaModel = {
         "children": [
           {
             "kind": "element",
-            "min": 2,
+            "min": 1,
             "max": 2,
             "element": {
               "name": "cell",
-              "type": "#6"
+              "type": "#8"
             }
           }
         ]
       },
       "mixed": false,
       "attributes": [],
-      "anyAttribute": true
+      "anyAttribute": false
     },
     "ChapterTable": {
       "content": {
@@ -3487,6 +4476,22 @@ export const schema: SchemaModel = {
         {
           "name": "widths",
           "type": "xs:string",
+          "required": false,
+          "documentation": "Comma-separated widths. An empty string selects automatic sizing."
+        },
+        {
+          "name": "description",
+          "type": "xs:string",
+          "required": false
+        },
+        {
+          "name": "horizontalBorders",
+          "type": "xs:string",
+          "required": false
+        },
+        {
+          "name": "verticalBorders",
+          "type": "xs:string",
           "required": false
         }
       ],
@@ -3520,9 +4525,14 @@ export const schema: SchemaModel = {
           "name": "src",
           "type": "xs:string",
           "required": false
+        },
+        {
+          "name": "xml:space",
+          "type": "xs:string",
+          "required": false
         }
       ],
-      "anyAttribute": true
+      "anyAttribute": false
     },
     "Audios": {
       "content": {
@@ -3543,7 +4553,314 @@ export const schema: SchemaModel = {
       },
       "mixed": false,
       "attributes": [],
-      "anyAttribute": true
+      "anyAttribute": false
+    },
+    "IntroDescription": {
+      "content": {
+        "kind": "sequence",
+        "min": 0,
+        "max": null,
+        "children": [
+          {
+            "kind": "choice",
+            "min": 1,
+            "max": 1,
+            "children": [
+              {
+                "kind": "sequence",
+                "min": 1,
+                "max": 1,
+                "children": [
+                  {
+                    "kind": "choice",
+                    "min": 1,
+                    "max": 1,
+                    "children": [
+                      {
+                        "kind": "sequence",
+                        "min": 1,
+                        "max": 1,
+                        "children": [
+                          {
+                            "kind": "choice",
+                            "min": 1,
+                            "max": 1,
+                            "children": [
+                              {
+                                "kind": "sequence",
+                                "min": 1,
+                                "max": 1,
+                                "children": [
+                                  {
+                                    "kind": "choice",
+                                    "min": 1,
+                                    "max": 1,
+                                    "children": [
+                                      {
+                                        "kind": "element",
+                                        "min": 1,
+                                        "max": 1,
+                                        "element": {
+                                          "name": "br",
+                                          "type": "Break"
+                                        }
+                                      },
+                                      {
+                                        "kind": "element",
+                                        "min": 1,
+                                        "max": 1,
+                                        "element": {
+                                          "name": "emoji",
+                                          "type": "Emoji"
+                                        }
+                                      },
+                                      {
+                                        "kind": "element",
+                                        "min": 1,
+                                        "max": 1,
+                                        "element": {
+                                          "name": "pron",
+                                          "type": "#1"
+                                        }
+                                      },
+                                      {
+                                        "kind": "element",
+                                        "min": 1,
+                                        "max": 1,
+                                        "element": {
+                                          "name": "a",
+                                          "type": "#2"
+                                        }
+                                      },
+                                      {
+                                        "kind": "element",
+                                        "min": 1,
+                                        "max": 1,
+                                        "element": {
+                                          "name": "entry",
+                                          "type": "#3"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "b",
+                                  "type": "InlineContent"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "i",
+                                  "type": "InlineContent"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "u",
+                                  "type": "InlineContent"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "s",
+                                  "type": "InlineContent"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "color",
+                                  "type": "ColorContent"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "annotation",
+                                  "type": "Annotation"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "sequence",
+                        "min": 1,
+                        "max": 1,
+                        "children": [
+                          {
+                            "kind": "choice",
+                            "min": 1,
+                            "max": 1,
+                            "children": [
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "link-card",
+                                  "type": "#4"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "extension",
+                                  "type": "xs:anyType",
+                                  "documentation": "One opaque element, nested directly or escaped as XML text."
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "img",
+                                  "type": "ImageBlock"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "line",
+                                  "type": "#5"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "video",
+                                  "type": "#6"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "p",
+                          "type": "Align"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "h1",
+                          "type": "Align"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "h2",
+                          "type": "Align"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "h3",
+                          "type": "Align"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "align",
+                          "type": "Align"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "quote",
+                          "type": "BodyContent"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "ul",
+                          "type": "List"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "ol",
+                          "type": "List"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "table",
+                  "type": "ComplexTable"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "mixed": true,
+      "attributes": [
+        {
+          "name": "format",
+          "type": "BlockFormat",
+          "required": false
+        }
+      ],
+      "anyAttribute": false
     },
     "ImageIntro": {
       "content": {
@@ -3584,14 +4901,351 @@ export const schema: SchemaModel = {
             "max": 1,
             "element": {
               "name": "description",
-              "type": "InlineContent"
+              "type": "IntroDescription"
             }
           }
         ]
       },
       "mixed": false,
       "attributes": [],
-      "anyAttribute": true
+      "anyAttribute": false
+    },
+    "ChapterTab": {
+      "content": {
+        "kind": "choice",
+        "min": 0,
+        "max": null,
+        "children": [
+          {
+            "kind": "sequence",
+            "min": 1,
+            "max": 1,
+            "children": [
+              {
+                "kind": "choice",
+                "min": 1,
+                "max": 1,
+                "children": [
+                  {
+                    "kind": "sequence",
+                    "min": 1,
+                    "max": 1,
+                    "children": [
+                      {
+                        "kind": "choice",
+                        "min": 1,
+                        "max": 1,
+                        "children": [
+                          {
+                            "kind": "sequence",
+                            "min": 1,
+                            "max": 1,
+                            "children": [
+                              {
+                                "kind": "choice",
+                                "min": 1,
+                                "max": 1,
+                                "children": [
+                                  {
+                                    "kind": "sequence",
+                                    "min": 1,
+                                    "max": 1,
+                                    "children": [
+                                      {
+                                        "kind": "choice",
+                                        "min": 1,
+                                        "max": 1,
+                                        "children": [
+                                          {
+                                            "kind": "element",
+                                            "min": 1,
+                                            "max": 1,
+                                            "element": {
+                                              "name": "br",
+                                              "type": "Break"
+                                            }
+                                          },
+                                          {
+                                            "kind": "element",
+                                            "min": 1,
+                                            "max": 1,
+                                            "element": {
+                                              "name": "emoji",
+                                              "type": "Emoji"
+                                            }
+                                          },
+                                          {
+                                            "kind": "element",
+                                            "min": 1,
+                                            "max": 1,
+                                            "element": {
+                                              "name": "pron",
+                                              "type": "#1"
+                                            }
+                                          },
+                                          {
+                                            "kind": "element",
+                                            "min": 1,
+                                            "max": 1,
+                                            "element": {
+                                              "name": "a",
+                                              "type": "#2"
+                                            }
+                                          },
+                                          {
+                                            "kind": "element",
+                                            "min": 1,
+                                            "max": 1,
+                                            "element": {
+                                              "name": "entry",
+                                              "type": "#3"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "kind": "element",
+                                    "min": 1,
+                                    "max": 1,
+                                    "element": {
+                                      "name": "b",
+                                      "type": "InlineContent"
+                                    }
+                                  },
+                                  {
+                                    "kind": "element",
+                                    "min": 1,
+                                    "max": 1,
+                                    "element": {
+                                      "name": "i",
+                                      "type": "InlineContent"
+                                    }
+                                  },
+                                  {
+                                    "kind": "element",
+                                    "min": 1,
+                                    "max": 1,
+                                    "element": {
+                                      "name": "u",
+                                      "type": "InlineContent"
+                                    }
+                                  },
+                                  {
+                                    "kind": "element",
+                                    "min": 1,
+                                    "max": 1,
+                                    "element": {
+                                      "name": "s",
+                                      "type": "InlineContent"
+                                    }
+                                  },
+                                  {
+                                    "kind": "element",
+                                    "min": 1,
+                                    "max": 1,
+                                    "element": {
+                                      "name": "color",
+                                      "type": "ColorContent"
+                                    }
+                                  },
+                                  {
+                                    "kind": "element",
+                                    "min": 1,
+                                    "max": 1,
+                                    "element": {
+                                      "name": "annotation",
+                                      "type": "Annotation"
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "sequence",
+                            "min": 1,
+                            "max": 1,
+                            "children": [
+                              {
+                                "kind": "choice",
+                                "min": 1,
+                                "max": 1,
+                                "children": [
+                                  {
+                                    "kind": "element",
+                                    "min": 1,
+                                    "max": 1,
+                                    "element": {
+                                      "name": "link-card",
+                                      "type": "#4"
+                                    }
+                                  },
+                                  {
+                                    "kind": "element",
+                                    "min": 1,
+                                    "max": 1,
+                                    "element": {
+                                      "name": "extension",
+                                      "type": "xs:anyType",
+                                      "documentation": "One opaque element, nested directly or escaped as XML text."
+                                    }
+                                  },
+                                  {
+                                    "kind": "element",
+                                    "min": 1,
+                                    "max": 1,
+                                    "element": {
+                                      "name": "img",
+                                      "type": "ImageBlock"
+                                    }
+                                  },
+                                  {
+                                    "kind": "element",
+                                    "min": 1,
+                                    "max": 1,
+                                    "element": {
+                                      "name": "line",
+                                      "type": "#5"
+                                    }
+                                  },
+                                  {
+                                    "kind": "element",
+                                    "min": 1,
+                                    "max": 1,
+                                    "element": {
+                                      "name": "video",
+                                      "type": "#6"
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "element",
+                            "min": 1,
+                            "max": 1,
+                            "element": {
+                              "name": "p",
+                              "type": "Align"
+                            }
+                          },
+                          {
+                            "kind": "element",
+                            "min": 1,
+                            "max": 1,
+                            "element": {
+                              "name": "h1",
+                              "type": "Align"
+                            }
+                          },
+                          {
+                            "kind": "element",
+                            "min": 1,
+                            "max": 1,
+                            "element": {
+                              "name": "h2",
+                              "type": "Align"
+                            }
+                          },
+                          {
+                            "kind": "element",
+                            "min": 1,
+                            "max": 1,
+                            "element": {
+                              "name": "h3",
+                              "type": "Align"
+                            }
+                          },
+                          {
+                            "kind": "element",
+                            "min": 1,
+                            "max": 1,
+                            "element": {
+                              "name": "align",
+                              "type": "Align"
+                            }
+                          },
+                          {
+                            "kind": "element",
+                            "min": 1,
+                            "max": 1,
+                            "element": {
+                              "name": "quote",
+                              "type": "BodyContent"
+                            }
+                          },
+                          {
+                            "kind": "element",
+                            "min": 1,
+                            "max": 1,
+                            "element": {
+                              "name": "ul",
+                              "type": "List"
+                            }
+                          },
+                          {
+                            "kind": "element",
+                            "min": 1,
+                            "max": 1,
+                            "element": {
+                              "name": "ol",
+                              "type": "List"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "element",
+                    "min": 1,
+                    "max": 1,
+                    "element": {
+                      "name": "table",
+                      "type": "ComplexTable"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "element",
+            "min": 1,
+            "max": 1,
+            "element": {
+              "name": "imgIntro",
+              "type": "ImageIntro"
+            }
+          },
+          {
+            "kind": "element",
+            "min": 1,
+            "max": 1,
+            "element": {
+              "name": "audios",
+              "type": "Audios"
+            }
+          }
+        ]
+      },
+      "mixed": true,
+      "attributes": [
+        {
+          "name": "name",
+          "type": "xs:string",
+          "required": false
+        },
+        {
+          "name": "icon",
+          "type": "xs:string",
+          "required": false
+        }
+      ],
+      "anyAttribute": false
     },
     "Tab": {
       "content": {
@@ -3761,6 +5415,25 @@ export const schema: SchemaModel = {
                                     "min": 1,
                                     "max": 1,
                                     "element": {
+                                      "name": "link-card",
+                                      "type": "#4"
+                                    }
+                                  },
+                                  {
+                                    "kind": "element",
+                                    "min": 1,
+                                    "max": 1,
+                                    "element": {
+                                      "name": "extension",
+                                      "type": "xs:anyType",
+                                      "documentation": "One opaque element, nested directly or escaped as XML text."
+                                    }
+                                  },
+                                  {
+                                    "kind": "element",
+                                    "min": 1,
+                                    "max": 1,
+                                    "element": {
                                       "name": "img",
                                       "type": "ImageBlock"
                                     }
@@ -3771,7 +5444,7 @@ export const schema: SchemaModel = {
                                     "max": 1,
                                     "element": {
                                       "name": "line",
-                                      "type": "#4"
+                                      "type": "#5"
                                     }
                                   },
                                   {
@@ -3780,7 +5453,7 @@ export const schema: SchemaModel = {
                                     "max": 1,
                                     "element": {
                                       "name": "video",
-                                      "type": "#5"
+                                      "type": "#6"
                                     }
                                   }
                                 ]
@@ -3792,8 +5465,17 @@ export const schema: SchemaModel = {
                             "min": 1,
                             "max": 1,
                             "element": {
+                              "name": "p",
+                              "type": "Align"
+                            }
+                          },
+                          {
+                            "kind": "element",
+                            "min": 1,
+                            "max": 1,
+                            "element": {
                               "name": "h1",
-                              "type": "InlineContent"
+                              "type": "Align"
                             }
                           },
                           {
@@ -3802,7 +5484,7 @@ export const schema: SchemaModel = {
                             "max": 1,
                             "element": {
                               "name": "h2",
-                              "type": "InlineContent"
+                              "type": "Align"
                             }
                           },
                           {
@@ -3811,7 +5493,7 @@ export const schema: SchemaModel = {
                             "max": 1,
                             "element": {
                               "name": "h3",
-                              "type": "InlineContent"
+                              "type": "Align"
                             }
                           },
                           {
@@ -3875,15 +5557,6 @@ export const schema: SchemaModel = {
               "name": "imgIntro",
               "type": "ImageIntro"
             }
-          },
-          {
-            "kind": "element",
-            "min": 1,
-            "max": 1,
-            "element": {
-              "name": "audios",
-              "type": "Audios"
-            }
           }
         ]
       },
@@ -3900,9 +5573,293 @@ export const schema: SchemaModel = {
           "required": false
         }
       ],
-      "anyAttribute": true
+      "anyAttribute": false
     },
     "DialogText": {
+      "content": {
+        "kind": "sequence",
+        "min": 0,
+        "max": null,
+        "children": [
+          {
+            "kind": "choice",
+            "min": 1,
+            "max": 1,
+            "children": [
+              {
+                "kind": "sequence",
+                "min": 1,
+                "max": 1,
+                "children": [
+                  {
+                    "kind": "choice",
+                    "min": 1,
+                    "max": 1,
+                    "children": [
+                      {
+                        "kind": "sequence",
+                        "min": 1,
+                        "max": 1,
+                        "children": [
+                          {
+                            "kind": "choice",
+                            "min": 1,
+                            "max": 1,
+                            "children": [
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "br",
+                                  "type": "Break"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "emoji",
+                                  "type": "Emoji"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "pron",
+                                  "type": "#1"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "a",
+                                  "type": "#2"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "entry",
+                                  "type": "#3"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "b",
+                          "type": "CellInlineContent"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "i",
+                          "type": "CellInlineContent"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "u",
+                          "type": "CellInlineContent"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "s",
+                          "type": "CellInlineContent"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "color",
+                          "type": "CellColorContent"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "annotation",
+                          "type": "CellAnnotation"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "sequence",
+                "min": 1,
+                "max": 1,
+                "children": [
+                  {
+                    "kind": "choice",
+                    "min": 1,
+                    "max": 1,
+                    "children": [
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "link-card",
+                          "type": "#4"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "extension",
+                          "type": "xs:anyType",
+                          "documentation": "One opaque element, nested directly or escaped as XML text."
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "img",
+                          "type": "ImageBlock"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "line",
+                          "type": "#5"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
+                          "name": "video",
+                          "type": "#6"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "p",
+                  "type": "CellAlign"
+                }
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "h1",
+                  "type": "CellAlign"
+                }
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "h2",
+                  "type": "CellAlign"
+                }
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "h3",
+                  "type": "CellAlign"
+                }
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "align",
+                  "type": "CellAlign"
+                }
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "quote",
+                  "type": "CellContent"
+                }
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "ul",
+                  "type": "CellList"
+                }
+              },
+              {
+                "kind": "element",
+                "min": 1,
+                "max": 1,
+                "element": {
+                  "name": "ol",
+                  "type": "CellList"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "mixed": true,
+      "attributes": [
+        {
+          "name": "format",
+          "type": "BlockFormat",
+          "required": false
+        }
+      ],
+      "anyAttribute": false
+    },
+    "PlainDialogText": {
       "content": {
         "kind": "choice",
         "min": 0,
@@ -3932,13 +5889,13 @@ export const schema: SchemaModel = {
       "attributes": [],
       "anyAttribute": false
     },
-    "#7": {
+    "#9": {
       "mixed": false,
       "attributes": [
         {
           "name": "src",
-          "type": "NonBlankText",
-          "required": true
+          "type": "xs:string",
+          "required": false
         }
       ],
       "anyAttribute": false
@@ -3964,7 +5921,7 @@ export const schema: SchemaModel = {
             "max": 1,
             "element": {
               "name": "image",
-              "type": "#7"
+              "type": "#9"
             }
           }
         ]
@@ -3978,8 +5935,8 @@ export const schema: SchemaModel = {
         },
         {
           "name": "avatar",
-          "type": "NonBlankText",
-          "required": true
+          "type": "xs:string",
+          "required": false
         },
         {
           "name": "name",
@@ -3989,7 +5946,7 @@ export const schema: SchemaModel = {
       ],
       "anyAttribute": false
     },
-    "#8": {
+    "DialogBranches": {
       "content": {
         "kind": "sequence",
         "min": 1,
@@ -3997,7 +5954,28 @@ export const schema: SchemaModel = {
         "children": [
           {
             "kind": "element",
-            "min": 2,
+            "min": 0,
+            "max": null,
+            "element": {
+              "name": "branch",
+              "type": "DialogBranch"
+            }
+          }
+        ]
+      },
+      "mixed": false,
+      "attributes": [],
+      "anyAttribute": false
+    },
+    "DialogBranch": {
+      "content": {
+        "kind": "sequence",
+        "min": 1,
+        "max": 1,
+        "children": [
+          {
+            "kind": "element",
+            "min": 0,
             "max": null,
             "element": {
               "name": "message",
@@ -4016,27 +5994,6 @@ export const schema: SchemaModel = {
       ],
       "anyAttribute": false
     },
-    "DialogBranches": {
-      "content": {
-        "kind": "sequence",
-        "min": 1,
-        "max": 1,
-        "children": [
-          {
-            "kind": "element",
-            "min": 1,
-            "max": null,
-            "element": {
-              "name": "branch",
-              "type": "#8"
-            }
-          }
-        ]
-      },
-      "mixed": false,
-      "attributes": [],
-      "anyAttribute": false
-    },
     "DialogDivider": {
       "text": "xs:string",
       "mixed": false,
@@ -4047,6 +6004,487 @@ export const schema: SchemaModel = {
           "required": true
         }
       ],
+      "anyAttribute": false
+    },
+    "TableChapter": {
+      "content": {
+        "kind": "sequence",
+        "min": 1,
+        "max": 1,
+        "children": [
+          {
+            "kind": "element",
+            "min": 1,
+            "max": 1,
+            "element": {
+              "name": "table",
+              "type": "SimpleTable"
+            }
+          }
+        ]
+      },
+      "mixed": false,
+      "attributes": [],
+      "anyAttribute": false
+    },
+    "SimpleTable": {
+      "content": {
+        "kind": "sequence",
+        "min": 1,
+        "max": 1,
+        "children": [
+          {
+            "kind": "element",
+            "min": 0,
+            "max": null,
+            "element": {
+              "name": "row",
+              "type": "SimpleRow"
+            }
+          }
+        ]
+      },
+      "mixed": false,
+      "attributes": [],
+      "anyAttribute": false
+    },
+    "AudioChapter": {
+      "content": {
+        "kind": "choice",
+        "min": 1,
+        "max": 1,
+        "children": [
+          {
+            "kind": "element",
+            "min": 1,
+            "max": 1,
+            "element": {
+              "name": "audios",
+              "type": "Audios"
+            }
+          },
+          {
+            "kind": "element",
+            "min": 1,
+            "max": null,
+            "element": {
+              "name": "tab",
+              "type": "AudioTab"
+            }
+          }
+        ]
+      },
+      "mixed": false,
+      "attributes": [],
+      "anyAttribute": false
+    },
+    "AudioTab": {
+      "content": {
+        "kind": "sequence",
+        "min": 1,
+        "max": 1,
+        "children": [
+          {
+            "kind": "element",
+            "min": 1,
+            "max": 1,
+            "element": {
+              "name": "audios",
+              "type": "Audios"
+            }
+          }
+        ]
+      },
+      "mixed": false,
+      "attributes": [
+        {
+          "name": "name",
+          "type": "xs:string",
+          "required": false
+        },
+        {
+          "name": "icon",
+          "type": "xs:string",
+          "required": false
+        }
+      ],
+      "anyAttribute": false
+    },
+    "DialogChapter": {
+      "content": {
+        "kind": "choice",
+        "min": 0,
+        "max": null,
+        "children": [
+          {
+            "kind": "element",
+            "min": 1,
+            "max": 1,
+            "element": {
+              "name": "message",
+              "type": "DialogMessage"
+            }
+          },
+          {
+            "kind": "element",
+            "min": 1,
+            "max": 1,
+            "element": {
+              "name": "branches",
+              "type": "DialogBranches"
+            }
+          },
+          {
+            "kind": "element",
+            "min": 1,
+            "max": 1,
+            "element": {
+              "name": "divider",
+              "type": "DialogDivider"
+            }
+          }
+        ]
+      },
+      "mixed": false,
+      "attributes": [],
+      "anyAttribute": false
+    },
+    "TabbedChapter": {
+      "content": {
+        "kind": "sequence",
+        "min": 1,
+        "max": 1,
+        "children": [
+          {
+            "kind": "element",
+            "min": 1,
+            "max": null,
+            "element": {
+              "name": "tab",
+              "type": "Tab"
+            }
+          }
+        ]
+      },
+      "mixed": false,
+      "attributes": [],
+      "anyAttribute": false
+    },
+    "CommonChapter": {
+      "content": {
+        "kind": "choice",
+        "min": 1,
+        "max": 1,
+        "children": [
+          {
+            "kind": "sequence",
+            "min": 0,
+            "max": null,
+            "children": [
+              {
+                "kind": "choice",
+                "min": 1,
+                "max": 1,
+                "children": [
+                  {
+                    "kind": "sequence",
+                    "min": 1,
+                    "max": 1,
+                    "children": [
+                      {
+                        "kind": "choice",
+                        "min": 1,
+                        "max": 1,
+                        "children": [
+                          {
+                            "kind": "sequence",
+                            "min": 1,
+                            "max": 1,
+                            "children": [
+                              {
+                                "kind": "choice",
+                                "min": 1,
+                                "max": 1,
+                                "children": [
+                                  {
+                                    "kind": "sequence",
+                                    "min": 1,
+                                    "max": 1,
+                                    "children": [
+                                      {
+                                        "kind": "choice",
+                                        "min": 1,
+                                        "max": 1,
+                                        "children": [
+                                          {
+                                            "kind": "element",
+                                            "min": 1,
+                                            "max": 1,
+                                            "element": {
+                                              "name": "br",
+                                              "type": "Break"
+                                            }
+                                          },
+                                          {
+                                            "kind": "element",
+                                            "min": 1,
+                                            "max": 1,
+                                            "element": {
+                                              "name": "emoji",
+                                              "type": "Emoji"
+                                            }
+                                          },
+                                          {
+                                            "kind": "element",
+                                            "min": 1,
+                                            "max": 1,
+                                            "element": {
+                                              "name": "pron",
+                                              "type": "#1"
+                                            }
+                                          },
+                                          {
+                                            "kind": "element",
+                                            "min": 1,
+                                            "max": 1,
+                                            "element": {
+                                              "name": "a",
+                                              "type": "#2"
+                                            }
+                                          },
+                                          {
+                                            "kind": "element",
+                                            "min": 1,
+                                            "max": 1,
+                                            "element": {
+                                              "name": "entry",
+                                              "type": "#3"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "kind": "element",
+                                    "min": 1,
+                                    "max": 1,
+                                    "element": {
+                                      "name": "b",
+                                      "type": "InlineContent"
+                                    }
+                                  },
+                                  {
+                                    "kind": "element",
+                                    "min": 1,
+                                    "max": 1,
+                                    "element": {
+                                      "name": "i",
+                                      "type": "InlineContent"
+                                    }
+                                  },
+                                  {
+                                    "kind": "element",
+                                    "min": 1,
+                                    "max": 1,
+                                    "element": {
+                                      "name": "u",
+                                      "type": "InlineContent"
+                                    }
+                                  },
+                                  {
+                                    "kind": "element",
+                                    "min": 1,
+                                    "max": 1,
+                                    "element": {
+                                      "name": "s",
+                                      "type": "InlineContent"
+                                    }
+                                  },
+                                  {
+                                    "kind": "element",
+                                    "min": 1,
+                                    "max": 1,
+                                    "element": {
+                                      "name": "color",
+                                      "type": "ColorContent"
+                                    }
+                                  },
+                                  {
+                                    "kind": "element",
+                                    "min": 1,
+                                    "max": 1,
+                                    "element": {
+                                      "name": "annotation",
+                                      "type": "Annotation"
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "sequence",
+                            "min": 1,
+                            "max": 1,
+                            "children": [
+                              {
+                                "kind": "choice",
+                                "min": 1,
+                                "max": 1,
+                                "children": [
+                                  {
+                                    "kind": "element",
+                                    "min": 1,
+                                    "max": 1,
+                                    "element": {
+                                      "name": "link-card",
+                                      "type": "#4"
+                                    }
+                                  },
+                                  {
+                                    "kind": "element",
+                                    "min": 1,
+                                    "max": 1,
+                                    "element": {
+                                      "name": "extension",
+                                      "type": "xs:anyType",
+                                      "documentation": "One opaque element, nested directly or escaped as XML text."
+                                    }
+                                  },
+                                  {
+                                    "kind": "element",
+                                    "min": 1,
+                                    "max": 1,
+                                    "element": {
+                                      "name": "img",
+                                      "type": "ImageBlock"
+                                    }
+                                  },
+                                  {
+                                    "kind": "element",
+                                    "min": 1,
+                                    "max": 1,
+                                    "element": {
+                                      "name": "line",
+                                      "type": "#5"
+                                    }
+                                  },
+                                  {
+                                    "kind": "element",
+                                    "min": 1,
+                                    "max": 1,
+                                    "element": {
+                                      "name": "video",
+                                      "type": "#6"
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "element",
+                            "min": 1,
+                            "max": 1,
+                            "element": {
+                              "name": "p",
+                              "type": "Align"
+                            }
+                          },
+                          {
+                            "kind": "element",
+                            "min": 1,
+                            "max": 1,
+                            "element": {
+                              "name": "h1",
+                              "type": "Align"
+                            }
+                          },
+                          {
+                            "kind": "element",
+                            "min": 1,
+                            "max": 1,
+                            "element": {
+                              "name": "h2",
+                              "type": "Align"
+                            }
+                          },
+                          {
+                            "kind": "element",
+                            "min": 1,
+                            "max": 1,
+                            "element": {
+                              "name": "h3",
+                              "type": "Align"
+                            }
+                          },
+                          {
+                            "kind": "element",
+                            "min": 1,
+                            "max": 1,
+                            "element": {
+                              "name": "align",
+                              "type": "Align"
+                            }
+                          },
+                          {
+                            "kind": "element",
+                            "min": 1,
+                            "max": 1,
+                            "element": {
+                              "name": "quote",
+                              "type": "BodyContent"
+                            }
+                          },
+                          {
+                            "kind": "element",
+                            "min": 1,
+                            "max": 1,
+                            "element": {
+                              "name": "ul",
+                              "type": "List"
+                            }
+                          },
+                          {
+                            "kind": "element",
+                            "min": 1,
+                            "max": 1,
+                            "element": {
+                              "name": "ol",
+                              "type": "List"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "element",
+                    "min": 1,
+                    "max": 1,
+                    "element": {
+                      "name": "table",
+                      "type": "ComplexTable"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "element",
+            "min": 1,
+            "max": null,
+            "element": {
+              "name": "tab",
+              "type": "Tab"
+            }
+          }
+        ]
+      },
+      "mixed": true,
+      "attributes": [],
       "anyAttribute": false
     },
     "Chapter": {
@@ -4207,6 +6645,25 @@ export const schema: SchemaModel = {
                             "min": 1,
                             "max": 1,
                             "element": {
+                              "name": "link-card",
+                              "type": "#4"
+                            }
+                          },
+                          {
+                            "kind": "element",
+                            "min": 1,
+                            "max": 1,
+                            "element": {
+                              "name": "extension",
+                              "type": "xs:anyType",
+                              "documentation": "One opaque element, nested directly or escaped as XML text."
+                            }
+                          },
+                          {
+                            "kind": "element",
+                            "min": 1,
+                            "max": 1,
+                            "element": {
                               "name": "img",
                               "type": "ImageBlock"
                             }
@@ -4217,7 +6674,7 @@ export const schema: SchemaModel = {
                             "max": 1,
                             "element": {
                               "name": "line",
-                              "type": "#4"
+                              "type": "#5"
                             }
                           },
                           {
@@ -4226,7 +6683,7 @@ export const schema: SchemaModel = {
                             "max": 1,
                             "element": {
                               "name": "video",
-                              "type": "#5"
+                              "type": "#6"
                             }
                           }
                         ]
@@ -4238,8 +6695,17 @@ export const schema: SchemaModel = {
                     "min": 1,
                     "max": 1,
                     "element": {
+                      "name": "p",
+                      "type": "Align"
+                    }
+                  },
+                  {
+                    "kind": "element",
+                    "min": 1,
+                    "max": 1,
+                    "element": {
                       "name": "h1",
-                      "type": "InlineContent"
+                      "type": "Align"
                     }
                   },
                   {
@@ -4248,7 +6714,7 @@ export const schema: SchemaModel = {
                     "max": 1,
                     "element": {
                       "name": "h2",
-                      "type": "InlineContent"
+                      "type": "Align"
                     }
                   },
                   {
@@ -4257,7 +6723,7 @@ export const schema: SchemaModel = {
                     "max": 1,
                     "element": {
                       "name": "h3",
-                      "type": "InlineContent"
+                      "type": "Align"
                     }
                   },
                   {
@@ -4315,7 +6781,7 @@ export const schema: SchemaModel = {
             "max": 1,
             "element": {
               "name": "tab",
-              "type": "Tab"
+              "type": "ChapterTab"
             }
           },
           {
@@ -4382,9 +6848,14 @@ export const schema: SchemaModel = {
           "name": "dialog",
           "type": "xs:string",
           "required": false
+        },
+        {
+          "name": "tabStyle",
+          "type": "TabStyle",
+          "required": false
         }
       ],
-      "anyAttribute": true
+      "anyAttribute": false
     },
     "ChapterGroup": {
       "content": {
@@ -4411,9 +6882,9 @@ export const schema: SchemaModel = {
           "required": true
         }
       ],
-      "anyAttribute": true
+      "anyAttribute": false
     },
-    "#9": {
+    "#10": {
       "text": "xs:string",
       "mixed": false,
       "attributes": [
@@ -4423,9 +6894,9 @@ export const schema: SchemaModel = {
           "required": false
         }
       ],
-      "anyAttribute": true
+      "anyAttribute": false
     },
-    "#11": {
+    "#12": {
       "text": "xs:string",
       "mixed": false,
       "attributes": [
@@ -4435,9 +6906,9 @@ export const schema: SchemaModel = {
           "required": true
         }
       ],
-      "anyAttribute": true
+      "anyAttribute": false
     },
-    "#10": {
+    "#11": {
       "content": {
         "kind": "sequence",
         "min": 1,
@@ -4449,14 +6920,14 @@ export const schema: SchemaModel = {
             "max": null,
             "element": {
               "name": "subType",
-              "type": "#11"
+              "type": "#12"
             }
           }
         ]
       },
       "mixed": false,
       "attributes": [],
-      "anyAttribute": true
+      "anyAttribute": false
     },
     "MetaInfo": {
       "content": {
@@ -4479,7 +6950,7 @@ export const schema: SchemaModel = {
             "max": 1,
             "element": {
               "name": "cover",
-              "type": "#9"
+              "type": "#10"
             }
           },
           {
@@ -4488,16 +6959,16 @@ export const schema: SchemaModel = {
             "max": 1,
             "element": {
               "name": "subTypes",
-              "type": "#10"
+              "type": "#11"
             }
           }
         ]
       },
       "mixed": false,
       "attributes": [],
-      "anyAttribute": true
+      "anyAttribute": false
     },
-    "#13": {
+    "#14": {
       "content": {
         "kind": "sequence",
         "min": 0,
@@ -4660,6 +7131,25 @@ export const schema: SchemaModel = {
                                 "min": 1,
                                 "max": 1,
                                 "element": {
+                                  "name": "link-card",
+                                  "type": "#4"
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
+                                  "name": "extension",
+                                  "type": "xs:anyType",
+                                  "documentation": "One opaque element, nested directly or escaped as XML text."
+                                }
+                              },
+                              {
+                                "kind": "element",
+                                "min": 1,
+                                "max": 1,
+                                "element": {
                                   "name": "img",
                                   "type": "ImageBlock"
                                 }
@@ -4670,7 +7160,7 @@ export const schema: SchemaModel = {
                                 "max": 1,
                                 "element": {
                                   "name": "line",
-                                  "type": "#4"
+                                  "type": "#5"
                                 }
                               },
                               {
@@ -4679,7 +7169,7 @@ export const schema: SchemaModel = {
                                 "max": 1,
                                 "element": {
                                   "name": "video",
-                                  "type": "#5"
+                                  "type": "#6"
                                 }
                               }
                             ]
@@ -4691,8 +7181,17 @@ export const schema: SchemaModel = {
                         "min": 1,
                         "max": 1,
                         "element": {
+                          "name": "p",
+                          "type": "Align"
+                        }
+                      },
+                      {
+                        "kind": "element",
+                        "min": 1,
+                        "max": 1,
+                        "element": {
                           "name": "h1",
-                          "type": "InlineContent"
+                          "type": "Align"
                         }
                       },
                       {
@@ -4701,7 +7200,7 @@ export const schema: SchemaModel = {
                         "max": 1,
                         "element": {
                           "name": "h2",
-                          "type": "InlineContent"
+                          "type": "Align"
                         }
                       },
                       {
@@ -4710,7 +7209,7 @@ export const schema: SchemaModel = {
                         "max": 1,
                         "element": {
                           "name": "h3",
-                          "type": "InlineContent"
+                          "type": "Align"
                         }
                       },
                       {
@@ -4774,9 +7273,9 @@ export const schema: SchemaModel = {
           "required": false
         }
       ],
-      "anyAttribute": true
+      "anyAttribute": false
     },
-    "#12": {
+    "#13": {
       "content": {
         "kind": "choice",
         "min": 0,
@@ -4824,7 +7323,7 @@ export const schema: SchemaModel = {
             "max": 1,
             "element": {
               "name": "description",
-              "type": "#13"
+              "type": "#14"
             }
           },
           {
@@ -4839,8 +7338,16 @@ export const schema: SchemaModel = {
         ]
       },
       "mixed": false,
-      "attributes": [],
-      "anyAttribute": true
+      "attributes": [
+        {
+          "name": "draft",
+          "type": "DraftFlag",
+          "required": false,
+          "default": "false",
+          "documentation": "Allow unfinished dialogue and one-cell simple rows while editing XML."
+        }
+      ],
+      "anyAttribute": false
     }
   }
 }

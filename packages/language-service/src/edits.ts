@@ -14,7 +14,7 @@ import {
 } from 'vscode-languageserver-types'
 import type { DocumentState } from './document.js'
 import { decodeXml, hasText, type Issue, type Span, type XmlElement } from './parser.js'
-import { chooseDeclaration, getType } from './validation.js'
+import { contextFor } from './schema-context.js'
 
 export function toDiagnostic(document: DocumentState, issue: Issue): Diagnostic {
   return {
@@ -90,8 +90,7 @@ export function formatting(
   }
 
   function visit(element: XmlElement, depth: number): void {
-    const declaration = chooseDeclaration(element)
-    const type = declaration && getType(declaration.type)
+    const type = contextFor(element)?.type
     // Converter mixed content has boundary whitespace rules. Preserve the whole subtree.
     if (!type || type.mixed || type.text || element.preserveSpace || !element.close?.complete)
       return
@@ -192,10 +191,16 @@ function linkTarget(value: string): string | undefined {
 export function documentLinks(document: DocumentState): DocumentLink[] {
   const result: DocumentLink[] = []
   for (const element of document.elements) {
-    const declaration = chooseDeclaration(element)
-    if (!declaration) continue
+    const type = contextFor(element)?.type
+    if (!type) continue
     for (const attr of element.attributes) {
-      if (!['href', 'src'].includes(attr.name.name) || !attr.closed || !attr.value) continue
+      if (
+        !['href', 'src', 'url'].includes(attr.name.name) ||
+        !attr.closed ||
+        !attr.value ||
+        !type.attributes.some((item) => item.name === attr.name.name)
+      )
+        continue
       const target = linkTarget(attr.decoded ?? '')
       if (target) result.push({ target, range: document.range(attr.value) })
     }

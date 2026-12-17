@@ -105,7 +105,10 @@ function reference(node: Element, key: string): string {
     fail(node, `invalid QName ${name}`)
   const uri = node.lookupNamespaceURI(second === undefined ? null : first)
   if (!uri && second === undefined) return first
-  if (uri === namespace && simpleBuiltins.has(`xs:${second ?? first}`))
+  if (
+    uri === namespace &&
+    (simpleBuiltins.has(`xs:${second ?? first}`) || (second ?? first) === 'anyType')
+  )
     return `xs:${second ?? first}`
   return fail(node, `unsupported QName ${name}`)
 }
@@ -153,7 +156,7 @@ export function compileSchema(source: string, sourceName: string): SchemaModel {
 
   function typeName(node: Element): string {
     const name = reference(node, 'type')
-    if (!simpleBuiltins.has(name)) lookup('type', name, node)
+    if (!simpleBuiltins.has(name) && name !== 'xs:anyType') lookup('type', name, node)
     return name
   }
 
@@ -286,10 +289,15 @@ export function compileSchema(source: string, sourceName: string): SchemaModel {
     for (const child of children) {
       if (child.localName === 'attribute') result.push(attribute(child))
       if (child.localName === 'anyAttribute') {
-        check(child, ['processContents'], [])
+        check(child, ['processContents', 'namespace'], [])
         if (attr(child, 'processContents') !== 'skip')
-          fail(child, 'only unconstrained skip wildcards are supported')
-        anyAttribute = true
+          fail(child, 'only skip wildcards are supported')
+        const scope = attr(child, 'namespace')
+        if (scope === 'http://www.w3.org/XML/1998/namespace') {
+          // xml:space is the only XML attribute accepted on these converter fields.
+          result.push({ name: 'xml:space', type: 'xs:string', required: false })
+        } else if (scope === undefined) anyAttribute = true
+        else fail(child, 'unsupported attribute namespace')
       }
       if (child.localName === 'attributeGroup') {
         check(child, ['ref'], [])

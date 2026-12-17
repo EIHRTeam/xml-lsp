@@ -1,6 +1,8 @@
 import { copyFile, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { spawnSync } from 'node:child_process'
-import { resolve } from 'node:path'
+import { createRequire } from 'node:module'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { build, type UserConfig } from 'tsdown'
 import { bundleNotices } from './licenses.ts'
 
@@ -17,7 +19,25 @@ const server = 'packages/language-server'
 const npmOutput = 'dist/npm'
 const aceAssets = ['ace.js', 'ext-language_tools.js', 'mode-xml.js']
 const { version } = JSON.parse(await readFile('package.json', 'utf8')) as { version: string }
+// Workers lack DOMParser and XMLSerializer. Bypass only the converter's browser
+// aliases, keeping the browser transport selected by vscode-jsonrpc.
+const converter = fileURLToPath(import.meta.resolve('@eihrteam/xml'))
+const converterRequire = createRequire(converter)
 const base: UserConfig = {
+  plugins: [
+    {
+      name: 'xml-worker-dom',
+      resolveId(source, importer) {
+        if (
+          (source === '@xmldom/xmldom' || source === 'saxes') &&
+          importer &&
+          dirname(importer) === dirname(converter)
+        ) {
+          return converterRequire.resolve(source)
+        }
+      },
+    },
+  ],
   dts: false,
   clean: false,
   minify: true,

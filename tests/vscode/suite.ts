@@ -110,6 +110,13 @@ export async function run(): Promise<void> {
   )
   assert(links?.some((item) => item.target?.toString() === 'https://example.test/wiki'))
 
+  await editDescription('<future><inner/></future>')
+  const extensionInfo = await until(() =>
+    vscode.languages.getDiagnostics(document.uri).find((item) => item.code === 'extension-block'),
+  )
+  assert.equal(extensionInfo.severity, vscode.DiagnosticSeverity.Information)
+  assert.equal(document.getText(extensionInfo.range), 'future')
+
   await editDescription('<b>text</i>')
   const mismatch = await until(() =>
     vscode.languages

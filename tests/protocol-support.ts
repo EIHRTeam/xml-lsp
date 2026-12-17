@@ -5,7 +5,15 @@ import {
   StreamMessageReader,
   StreamMessageWriter,
 } from 'vscode-jsonrpc/node.js'
-import { invalidDialog, invalidDocument, validDocument } from './fixtures/documents.ts'
+import {
+  draftDocument,
+  richDocument,
+  extensionDocument,
+  invalidDialog,
+  invalidDocument,
+  validDocument,
+  wikiDocument,
+} from './fixtures/documents.ts'
 
 export const fixtureUri = 'file:///example.skland.xml'
 export const languageId = 'skland-xml'
@@ -22,6 +30,11 @@ export const capabilities = {
 }
 export const init = { processId: null, rootUri: null, capabilities }
 export const parityFixtures = [
+  draftDocument,
+  richDocument,
+  extensionDocument,
+  wikiDocument('<future xmlns:xml="urn:wrong"/>'),
+  wikiDocument('<future/><p xmlns:a="urn:x" xmlns:b="urn:x" a:id="1" b:id="2"/>'),
   validDocument,
   invalidDocument,
   invalidDialog,

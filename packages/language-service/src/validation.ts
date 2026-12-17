@@ -1,7 +1,15 @@
 import { DOMParser } from '@xmldom/xmldom'
-import { parseXmlWithWarnings, XmlWikiConversionError } from '@eihrteam/xml'
+import { MAX_TABLE_POSITIONS, parseXmlWithWarnings, XmlWikiConversionError } from '@eihrteam/xml'
 import { DiagnosticSeverity } from 'vscode-languageserver-types'
-import { ContentModel } from './content-model.js'
+import {
+  attributeValue,
+  chapterMode,
+  contextFor,
+  getSimpleType,
+  isExtension,
+  singleton,
+  type ElementContext,
+} from './schema-context.js'
 import {
   decodeXml,
   hasText,
@@ -12,42 +20,7 @@ import {
   type XmlTree,
 } from './parser.js'
 import { schema } from './schema.generated.js'
-import type {
-  AttributeDeclaration,
-  ComplexType,
-  ElementDeclaration,
-  SimpleType,
-} from './schema-model.js'
-
-const models = new Map<string, ContentModel>()
-const empty = new ContentModel()
-const rootDeclarations = new Map(schema.roots.map((item) => [item.name, item]))
-const xmlNamespace = 'http://www.w3.org/XML/1998/namespace'
-
-export function getType(name: string): ComplexType | undefined {
-  return Object.hasOwn(schema.complexTypes, name) ? schema.complexTypes[name] : undefined
-}
-export function getSimpleType(name: string): SimpleType {
-  if (Object.hasOwn(schema.simpleTypes, name)) return schema.simpleTypes[name]!
-  return { base: name === 'xs:token' ? 'token' : 'string' }
-}
-export function contentModel(type: string): ContentModel {
-  const content = getType(type)?.content
-  if (!content) return empty
-  let model = models.get(type)
-  if (!model) {
-    model = new ContentModel(content)
-    models.set(type, model)
-  }
-  return model
-}
-
-export function chooseDeclaration(element: XmlElement): ElementDeclaration | undefined {
-  if (element.namespace || !element.name.name) return
-  if (!element.parent) return rootDeclarations.get(element.name.name)
-  const parent = chooseDeclaration(element.parent)
-  return parent ? contentModel(parent.type).members.get(element.name.name) : undefined
-}
+import type { SimpleType } from './schema-model.js'
 
 function normalized(value: string, type: SimpleType): string {
   return type.base === 'token' ? value.replace(/[\t\n\r ]+/g, ' ').replace(/^ | $/g, '') : value
@@ -59,17 +32,19 @@ function checkValue(value: string, type: SimpleType): boolean {
   )
 }
 
-export function attributeValues(attr: AttributeDeclaration): string[] {
-  return attr.fixed === undefined ? (getSimpleType(attr.type).values ?? []) : [attr.fixed]
-}
-
-function compareSchema(tree: XmlTree, text: string, issues: Issue[]): void {
+function compareSchema(tree: XmlTree, text: string, issues: Issue[], information: Issue[]): void {
   const push = (code: string, span: Span, message: string) => {
     if (issues.length < maximumIssues) issues.push({ source: 'schema', code, span, message })
   }
-  function visit(element: XmlElement, decl: ElementDeclaration): void {
+  function visit(element: XmlElement, context: ElementContext): void {
     if (issues.length >= maximumIssues) return
-    const type = getType(decl.type)
+    const { type, model, declaration: decl } = context
+    // The converter validates the extension wrapper. Its payload has its own vocabulary.
+    if (decl.type === 'xs:anyType') return
+    if (decl.type === 'Chapter' && chapterMode(element) === 'conflict') {
+      push('chapter-mode-conflict', element.name, 'Chapter modes cannot be combined.')
+      return
+    }
     const attrDeclarations = new Map(type?.attributes.map((attr) => [attr.name, attr]))
     const seen = new Set<string>()
     for (const attr of element.attributes) {
@@ -77,14 +52,7 @@ function compareSchema(tree: XmlTree, text: string, issues: Issue[]): void {
       seen.add(name)
       const decl = attrDeclarations.get(name)
       if (!decl) {
-        if (
-          !type?.anyAttribute &&
-          name !== 'xmlns' &&
-          !name.startsWith('xmlns:') &&
-          name !== 'xsi:schemaLocation' &&
-          name !== 'xsi:noNamespaceSchemaLocation' &&
-          !(name === 'xml:space' && element.namespace !== xmlNamespace)
-        ) {
+        if (!type?.anyAttribute && name !== 'xmlns' && !name.startsWith('xmlns:')) {
           push(
             'unknown-attribute',
             attr.name,
@@ -98,7 +66,7 @@ function compareSchema(tree: XmlTree, text: string, issues: Issue[]): void {
           !checkValue(value, simple) ||
           (decl.fixed !== undefined && value !== normalized(decl.fixed, simple))
         ) {
-          const values = attributeValues(decl)
+          const values = decl.fixed === undefined ? (simple.values ?? []) : [decl.fixed]
           push(
             'invalid-attribute-value',
             attr.value ?? attr.name,
@@ -115,7 +83,7 @@ function compareSchema(tree: XmlTree, text: string, issues: Issue[]): void {
           push('required-attribute', element.name, `Missing required attribute “${attr.name}”.`)
       }
 
-    const model = contentModel(decl.type)
+    const singletons = new Set<string>()
     let state = model.start
     let invalidChildren = false
     for (const child of element.children) {
@@ -125,7 +93,18 @@ function compareSchema(tree: XmlTree, text: string, issues: Issue[]): void {
         invalidChildren = true
         continue
       }
-      const member = !child.namespace && model.members.get(name)
+      if (isExtension(context, child)) {
+        if (information.length < maximumIssues)
+          information.push({
+            source: 'semantic',
+            code: 'extension-block',
+            severity: DiagnosticSeverity.Information,
+            span: child.name,
+            message: `<${name}> is preserved as an XML extension block.`,
+          })
+        continue
+      }
+      const member = contextFor(child)
       if (!member) {
         push(
           'unexpected-element',
@@ -134,6 +113,11 @@ function compareSchema(tree: XmlTree, text: string, issues: Issue[]): void {
         )
         invalidChildren = true
         continue
+      }
+      if (singleton(element, name)) {
+        if (singletons.has(name))
+          push('child-order-or-occurrence', child.name, `Duplicate <${name}>.`)
+        singletons.add(name)
       }
       const next = model.advance(state, name)
       if (next.length) state = next
@@ -197,7 +181,7 @@ function compareSchema(tree: XmlTree, text: string, issues: Issue[]): void {
 
   for (const root of tree.roots) {
     const name = root.name.name
-    const decl = !root.namespace && rootDeclarations.get(name)
+    const decl = contextFor(root)
     if (decl) visit(root, decl)
     else if (root.complete && name)
       push(
@@ -211,14 +195,13 @@ function compareSchema(tree: XmlTree, text: string, issues: Issue[]): void {
 function tableLimit(elements: readonly XmlElement[]): Span | undefined {
   let totalCells = 0
   for (const element of elements) {
-    if (!['td', 'th'].includes(element.name.name)) continue
-    const count = (name: string) => {
-      const raw = element.attributes.find((attribute) => attribute.name.name === name)?.decoded
-      return raw ? Number.parseInt(raw, 10) : 1
-    }
+    if (!['td', 'th'].includes(element.name.name) || !contextFor(element)) continue
+    const count = (name: string) => Number(attributeValue(element, name) || '1')
     const row = count('rowspan')
     const column = count('colspan')
     const start = count('col')
+    const rows = element.parent!.parent!.children.length
+    if ((start - 1 + column) * rows > MAX_TABLE_POSITIONS) return element.name
     if (row > 10_000 || column > 10_000 || start > 10_000) return element.name
     totalCells += (row > 0 ? row : 1) * (column > 0 ? column : 1)
     if (totalCells > 250_000) return element.name
@@ -251,20 +234,22 @@ export function validate(text: string, tree: XmlTree, elements: () => XmlElement
       message: 'The document fails strict XML parsing.',
     })
   }
-  compareSchema(tree, text, issues)
-  if (issues.length || !tree.roots.length) return issues
+  const information: Issue[] = []
+  compareSchema(tree, text, issues, information)
+  const diagnostics = () => issues.concat(information.slice(0, maximumIssues - issues.length))
+  if (issues.length || !tree.roots.length) return diagnostics()
   const limit = tableLimit(elements())
-  if (limit)
-    return [
-      {
-        source: 'semantic',
-        code: 'table-resource-limit',
-        span: limit,
-        severity: DiagnosticSeverity.Warning,
-        message:
-          'Skipped conversion validation because the expanded table exceeds the analysis budget.',
-      },
-    ]
+  if (limit) {
+    issues.push({
+      source: 'semantic',
+      code: 'table-resource-limit',
+      span: limit,
+      severity: DiagnosticSeverity.Warning,
+      message:
+        'Skipped conversion validation because the expanded table exceeds the analysis budget.',
+    })
+    return diagnostics()
+  }
   try {
     const [, warnings] = parseXmlWithWarnings(text)
     for (const message of warnings.slice(0, maximumIssues))
@@ -284,5 +269,5 @@ export function validate(text: string, tree: XmlTree, elements: () => XmlElement
       span: anchor,
     })
   }
-  return issues
+  return diagnostics()
 }

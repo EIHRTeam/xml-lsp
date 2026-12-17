@@ -5,6 +5,9 @@ import { createXmlLanguageService } from '@eihrteam/xml-language-service'
 import { TextDocument } from 'vscode-languageserver-textdocument'
 import { compileSchema } from '../tooling/schema-compiler/compiler.ts'
 import {
+  draftDocument,
+  richDocument,
+  extensionDocument,
   invalidDialog,
   invalidDocument,
   unfinishedDocument,
@@ -47,7 +50,7 @@ describe('schema compilation', () => {
         xsd.replace('name="ColorValue"', 'name="ColorValue" final="restriction"'),
         'unsupported attribute',
       ],
-      [xsd.replace('type="ColorValue"', 'type="Unknown"'), 'unresolved type'],
+      [xsd.replace('type="NonEmptyString"', 'type="Unknown"'), 'unresolved type'],
       [
         xsd.replace(
           '</xs:schema>',
@@ -74,10 +77,7 @@ describe('diagnostics', () => {
   })
   test('checks attributes, lexical values, children and text in their local context', () => {
     expect(codes(invalidDocument)).toEqual(['invalid-attribute-value'])
-    expect(codes(wikiDocument('<emoji extra="1"/>'))).toEqual([
-      'unknown-attribute',
-      'required-attribute',
-    ])
+    expect(codes(wikiDocument('<emoji extra="1"/>'))).toEqual(['required-attribute'])
     expect(codes(wikiDocument('<emoji id="　"/>'))).toContain('conversion-error')
     expect(codes(wikiDocument('<table widths="1"><tr><td><table/></td></tr></table>'))).toContain(
       'unexpected-element',
@@ -87,7 +87,7 @@ describe('diagnostics', () => {
     )
     const mixed =
       '<chapters name="G"><chapter name="C" table="true"><table><row><cell/><cell/></row><tr><td/></tr></table></chapter></chapters>'
-    expect(codes(wikiDocument('', mixed))).toContain('child-order-or-occurrence')
+    expect(codes(wikiDocument('', mixed))).toContain('unexpected-element')
     expect(
       codes(wikiDocument('', mixed.replace('<tr><td/></tr>', '').replace('<cell/>', ''))),
     ).toContain('missing-child')
@@ -130,6 +130,241 @@ describe('diagnostics', () => {
   })
 })
 
+describe('XML 1.1.0 authoring', () => {
+  const chapter = (attrs: string, body: string) =>
+    wikiDocument(
+      '',
+      `<chapters name="group"><chapter name="c" ${attrs}>${body}</chapter></chapters>`,
+    )
+  const draft = (xml: string) => xml.replace('<sklandDocument>', '<sklandDocument draft="true">')
+  const labels = (source: string) => suggest(source).map((item) => item.label)
+  const options = { tabSize: 2, insertSpaces: true }
+
+  test.each([draftDocument, richDocument, extensionDocument])(
+    'preserves authored XML on format and reload %#',
+    (source) => {
+      const { service, doc } = open(source)
+      const edits = service.formatting(uri, options)
+      expect(edits.length).toBeGreaterThan(0)
+      const formatted = TextDocument.applyEdits(doc, edits)
+      expect(parseXml(formatted)).toEqual(parseXml(source))
+      expect(open(formatted).service.formatting(uri, options)).toEqual([])
+      expect(codes(source)).toEqual(source === extensionDocument ? ['extension-block'] : [])
+      expect(codes(renderXml(parseXml(source)))).toEqual([])
+    },
+  )
+
+  test.each([
+    ['dialog', ''],
+    ['dialog', '<branches/>'],
+    ['dialog', '<branches><branch name=""/></branches>'],
+    ['dialog', '<message side="me"/>'],
+    ['dialog', '<message side="me" avatar=""><image src=""/></message>'],
+    [
+      'dialog',
+      '<message side="other" avatar="a"><text format="blocks"><p><b>hey</b></p></text></message>',
+    ],
+    ['table', '<table><row><cell/></row></table>'],
+  ])('only drafts allow incomplete %s chapters with %s', (mode, body) => {
+    const xml = chapter(mode + '="true"', body)
+    expect(codes(draft(xml))).toEqual([])
+    expect(codes(xml)).not.toEqual([])
+    expect(codes(draft(xml).replace('draft="true"', 'draft="false"'))).toEqual(codes(xml))
+  })
+
+  test.each([
+    ['dialog="true"', '<message side="bad"/>'],
+    ['dialog="true"', '<divider/>'],
+    ['dialog="true"', '<message side="me"><text><p/></text></message>'],
+    ['dialog="true" tabStyle="text"', ''],
+    ['table="true" audio="true"', '<table/>'],
+    ['table="true"', '<table><row/></table>'],
+    ['table="true"', '<table><row><cell/><cell/><cell/></row></table>'],
+    ['audio="true"', '<audios/><tab><audios/></tab>'],
+    ['tabStyle="other"', '<tab/>'],
+    ['', '<tab/><p/>'],
+    ['', '<table widths=""><tr><td rowspan="2"/></tr></table>'],
+  ])('also rejects malformed drafts %s %s', (attrs, body) => {
+    const xml = draft(chapter(attrs, body))
+    expect(() => parseXml(xml)).toThrow()
+    expect(diagnostics(xml).some((d) => d.severity === 1)).toBe(true)
+  })
+
+  test('updates completion, snippets, hover and diagnostics on incremental edits', () => {
+    const source = draft(
+      chapter('dialog="true"', '<message side="me"><text format="blocks"><p/></text></message>'),
+    )
+    const { service, doc } = open(source)
+    const message = doc.positionAt(source.indexOf('<message') + 1)
+    const details = () => JSON.stringify(service.hover(uri, message))
+    expect(service.diagnostics(uri)).toEqual([])
+    expect(details()).not.toContain('avatar')
+    const edit = (from: number, length: number, text: string, version: number) => {
+      const change = {
+        range: { start: doc.positionAt(from), end: doc.positionAt(from + length) },
+        text,
+      }
+      service.updateDocument(uri, version, [change])
+      TextDocument.update(doc, [change], version)
+    }
+    edit(source.indexOf('true'), 4, 'false', 2)
+    expect(service.diagnostics(uri)[0]?.code).toBe('required-attribute')
+    expect(
+      JSON.stringify(service.hover(uri, doc.positionAt(doc.getText().indexOf('<message') + 1))),
+    ).toContain('avatar')
+    edit(doc.getText().indexOf('false'), 5, 'true', 3)
+    edit(doc.getText().indexOf(' format'), ' format="blocks"'.length, '', 4)
+    expect(service.diagnostics(uri)[0]?.code).toBe('unexpected-element')
+    const children = () =>
+      service
+        .completion(uri, doc.positionAt(doc.getText().indexOf('<p/>') + 1))
+        .items.map((i) => i.label)
+    expect(children()).toEqual(['br', 'emoji'])
+    edit(doc.getText().indexOf('<text>') + 5, 0, ' format="blocks"', 5)
+    expect(children()).toContain('p')
+    expect(service.diagnostics(uri)).toEqual([])
+    const prefix = source.slice(0, source.indexOf('<message') + 1)
+    const snippet = (xml: string) =>
+      suggest(xml, xml.length, true).find((i) => i.label === 'message')?.textEdit?.newText
+    expect(snippet(prefix)).toBe('message side="${1:}"')
+    expect(snippet(prefix.replace('true', 'false'))).toContain('avatar=')
+  })
+
+  test('re-evaluates table rows and hover after a chapter mode change', () => {
+    const source = chapter('table="true"', '<table><row><cell/><cell/></row></table>')
+    const { service, doc } = open(source)
+    const fragment = doc.positionAt(source.indexOf('<row>') + 1)
+    const table = doc.positionAt(source.indexOf('<table>') + 1)
+    const candidates = () => service.completion(uri, fragment).items.map((item) => item.label)
+    expect(candidates()).toEqual(['row'])
+    expect(service.diagnostics(uri)).toEqual([])
+    const start = source.indexOf('table="true"')
+    service.updateDocument(uri, 2, [
+      {
+        range: { start: doc.positionAt(start), end: doc.positionAt(start + 5) },
+        text: 'audio',
+      },
+    ])
+    expect(service.diagnostics(uri)[0]?.code).toBe('unexpected-element')
+    expect(service.hover(uri, table)).toBeNull()
+    expect(candidates()).toEqual([])
+    service.updateDocument(uri, 3, [
+      {
+        range: { start: doc.positionAt(start + 7), end: doc.positionAt(start + 11) },
+        text: 'nope',
+      },
+    ])
+    expect(candidates()).toEqual(['tr'])
+    expect(JSON.stringify(service.hover(uri, table))).toContain('ComplexTable')
+  })
+
+  test('suggests authoring fields and mode-dependent children', () => {
+    const start = '<sklandDocument><chapters name="group"><chapter name="C" '
+    expect(labels('<sklandDocument draft="')).toEqual(['true', 'false'])
+    expect(labels(start + 'tabStyle="')).toEqual(['text', 'image'])
+    expect(labels(start + 'audio="true"><tab><')).toEqual(['audios'])
+    expect(labels(start + 'dialog="true"><')).toEqual(['message', 'branches', 'divider'])
+    expect(labels(start + 'dialog="true" ')).not.toContain('table')
+    const intro = start + '><tab><imgIntro><description'
+    expect(labels(intro + ' format="')).toEqual(['blocks'])
+    expect(labels(intro + '><')).not.toContain('quote')
+    expect(labels(intro + ' format="blocks"><')).toContain('quote')
+    const content = '<sklandDocument><description><'
+    expect(labels(content)).toEqual(expect.arrayContaining(['extension', 'p', 'link-card']))
+    expect(labels(content + 'a><')).not.toContain('emoji')
+    expect(labels(content + 'i><b><')).not.toContain('pron')
+    expect(labels(content + 'b><')).toContain('pron')
+    expect(labels(start + 'dialog="true"><message side="me"><text format="blocks"><')).toEqual(
+      expect.arrayContaining(['p', 'br', 'emoji']),
+    )
+    expect(
+      labels(start + 'dialog="true"><message side="me"><text format="blocks"><'),
+    ).not.toContain('b')
+    expect(labels(content + 'img><')).toEqual(expect.arrayContaining(['clientWidth', 'isAIGC']))
+    expect(labels(content + 'table ')).toContain('horizontalBorders')
+    expect(labels(content + 'p xml:space="')).toContain('preserve')
+    expect(labels(content + 'p><color value="')).toContain('f_red')
+    expect(labels(content + 'entry type="')).toContain('link-img')
+  })
+
+  test('protects opaque content and reserves diagnostics for errors before information', () => {
+    const source = wikiDocument(
+      '<x:future xmlns:x="urn:test"><p><message/></p></x:future><future/>',
+    )
+    const { service, doc } = open(source)
+    const info = service.diagnostics(uri)
+    expect(info.map((d) => [d.code, d.severity, doc.getText(d.range)])).toEqual([
+      ['extension-block', 3, 'x:future'],
+      ['extension-block', 3, 'future'],
+    ])
+    expect(service.hover(uri, doc.positionAt(source.indexOf('<p>') + 1))).toBeNull()
+    expect(codes(source.replace('<future/>', '<p><future/></p>'))).toEqual([
+      'unexpected-element',
+      'extension-block',
+    ])
+    const many = '<unknown/>'.repeat(110)
+    for (const [tail, code] of [
+      ['<emoji/>', 'required-attribute'],
+      ['<extension/>', 'conversion-error'],
+    ] as const) {
+      const list = codes(wikiDocument(many + tail))
+      expect(list).toHaveLength(100)
+      expect(list[0]).toBe(code)
+    }
+    expect(codes(wikiDocument('<future/><extension>text<x/></extension>'))).toEqual([
+      'conversion-error',
+      'extension-block',
+    ])
+  })
+
+  test.each([
+    '<b extra="x"/>',
+    '<br extra="x"/>',
+    '<emoji id="1"><b/></emoji>',
+    '<entry type=""/>',
+    '<color value="other"/>',
+    '<i><pron>word</pron></i>',
+    '<a><emoji id="e"/></a>',
+    '<tr/>',
+    '<message side="me"/>',
+    '<extension>&lt;broken&gt;</extension>',
+    '<extension><a/><b/></extension>',
+    '<video kind="youtube" id="x" url="u"/>',
+    '<video kind="tiktok" id="x"><cover url="u"/></video>',
+    '<p xmlns:a="urn:x" xmlns:b="urn:x" a:id="1" b:id="2"/>',
+    '<future xmlns:xml="urn:wrong"/>',
+  ])('reports unsupported XML %s', (body) => {
+    expect(() => parseXml(wikiDocument(body))).toThrow()
+    expect(diagnostics(wikiDocument(body)).some((d) => d.severity === 1)).toBe(true)
+  })
+
+  test('keeps converter and editor table limits separate from opaque content', () => {
+    const row = '<tr><td colspan="10000"/></tr>'
+    const large = '<table widths="">' + row.repeat(11) + '</table>'
+    expect(codes(wikiDocument(large))).toEqual(['table-resource-limit'])
+    expect(codes(wikiDocument('<extension>' + large + '</extension>'))).toEqual([])
+    expect(codes(wikiDocument('<future>' + large + '</future>'))).toEqual(['extension-block'])
+    expect(codes(wikiDocument('<table widths=""><tr><td colspan="1.2"/></tr></table>'))).toEqual([
+      'conversion-error',
+    ])
+    expect(codes(wikiDocument('').replace('<itemId>', '<itemId/><itemId>'))).toContain(
+      'child-order-or-occurrence',
+    )
+  })
+
+  test('includes media and card links while skipping unsafe and opaque targets', () => {
+    const { service } = open(
+      richDocument.replace(
+        '<p xml:',
+        '<future><a href="https://ignore.test"/></future><link-card href="javascript:ignore"/><p xml:',
+      ),
+    )
+    expect(service.documentLinks(uri).map((link) => link.target)).toEqual(
+      ['a', 'card', 'image', 'video', 'cover'].map((path) => 'https://example.test/' + path),
+    )
+  })
+})
+
 describe('language intelligence', () => {
   test('completes partial tags, namespace-free roots, attributes and values', () => {
     expect(suggest('<skl').map((item) => item.label)).toEqual(['sklandDocument'])
@@ -161,9 +396,11 @@ describe('language intelligence', () => {
     const all = '<sklandDocument><metainfo><<name/><cover/><subTypes/></metainfo></sklandDocument>'
     expect(suggest(all, all.indexOf('<<') + 1)).toEqual([])
     const table = '<sklandDocument><chapters name="G"><chapter name="C"><table><'
-    expect(suggest(table).map((item) => item.label)).toEqual(['row', 'tr'])
+    expect(suggest(table).map((item) => item.label)).toEqual(['tr'])
+    const simple = table.replace('<chapter ', '<chapter table="true" ')
+    expect(suggest(simple).map((item) => item.label)).toEqual(['row'])
     expect(
-      suggest(table.slice(0, -1) + '<row><cell/><cell/></row><').map((item) => item.label),
+      suggest(simple.slice(0, -1) + '<row><cell/><cell/></row><').map((item) => item.label),
     ).toEqual(['row'])
     expect(suggest('<sklandDocument><description><table><').map((item) => item.label)).toEqual([
       'tr',

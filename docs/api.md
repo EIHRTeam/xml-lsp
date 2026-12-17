@@ -34,6 +34,20 @@ service.dispose()
 
 位置为从零开始的行号和 UTF-16 字符偏移。需要撤销或并发更新的宿主应为每次更新分配递增版本。服务端请求与浏览器客户端会在版本变化后丢弃旧结果。
 
+### XML 编辑诊断
+
+`diagnostics(uri)` 使用文档根元素的 `draft` 标记。省略该属性等同于 `draft="false"`。通过 `updateDocument` 修改它时，后续查询会重新判断必填属性、子元素数量和对话格式。编辑器可用同一份文档在草稿和完整性检查之间切换。
+
+| 代码                    | 级别        | 处理方式                                                                                           |
+| ----------------------- | ----------- | -------------------------------------------------------------------------------------------------- |
+| `extension-block`       | Information | 每个隐式扩展只标记最外层元素名。可用 `<extension>` 包装一个元素，或在其中写入转义后的单个 XML 元素 |
+| `chapter-mode-conflict` | Error       | 只启用一种特殊章节模式，`tabStyle` 仅用于普通章节                                                  |
+| `conversion-error`      | Error       | 转换器的首条 XML 语义错误，定位在根元素名                                                          |
+| `converter-warning`     | Warning     | 上游解析时返回的警告                                                                               |
+| `table-resource-limit`  | Warning     | 表格超出分析预算，本次跳过转换器校验                                                               |
+
+`extension-block` 不阻止语义检查或安全格式化。处理诊断时请按 `severity` 判断是否有错误。XML 通过检查后仍可能包含 JSON 无法表达的文字、样式、封面或扩展块。语言服务不调用 JSON 写入器。
+
 ## Language Server
 
 - `@eihrteam/xml-lsp/server` 导出 `registerServer(connection, options?)`。在监听自定义 transport 前注册共享服务。

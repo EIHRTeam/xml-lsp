@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" version="1.0">
   <xs:annotation>
-    <xs:documentation>SKLAND Wiki XML, based on @eihrteam/xml 1.0.0. Use the converter to check chapter modes, table geometry, and other conversion rules.</xs:documentation>
+    <xs:documentation>SKLAND Wiki XML, based on @eihrteam/xml 1.1.0. Use the converter to check chapter modes, table geometry, and other conversion rules.</xs:documentation>
   </xs:annotation>
 
   <xs:simpleType name="ColorValue">
@@ -41,6 +41,8 @@
     <xs:restriction base="xs:string">
       <xs:enumeration value="skland"/>
       <xs:enumeration value="bilibili"/>
+      <xs:enumeration value="youtube"/>
+      <xs:enumeration value="tiktok"/>
     </xs:restriction>
   </xs:simpleType>
 
@@ -73,22 +75,49 @@
     </xs:restriction>
   </xs:simpleType>
 
-  <!-- Most elements ignore extra attributes. Emoji and dialog descendants declare their own limits. -->
-  <xs:attributeGroup name="IgnoredAttributes">
+  <xs:simpleType name="DraftFlag">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="true"/>
+      <xs:enumeration value="false"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="TabStyle">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="text"/>
+      <xs:enumeration value="image"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="BlockFormat">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="blocks"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:attributeGroup name="ExtraAttributes">
     <xs:anyAttribute processContents="skip"/>
   </xs:attributeGroup>
 
-  <xs:complexType name="PlainText">
+  <xs:attributeGroup name="XmlSpace">
+    <xs:anyAttribute namespace="http://www.w3.org/XML/1998/namespace" processContents="skip"/>
+  </xs:attributeGroup>
+
+  <xs:complexType name="ImageField">
     <xs:simpleContent>
       <xs:extension base="xs:string">
-        <xs:attributeGroup ref="IgnoredAttributes"/>
+        <xs:attributeGroup ref="XmlSpace"/>
       </xs:extension>
     </xs:simpleContent>
   </xs:complexType>
 
-  <xs:complexType name="Break">
-    <xs:attributeGroup ref="IgnoredAttributes"/>
+  <xs:complexType name="PlainText">
+    <xs:simpleContent>
+      <xs:extension base="xs:string"/>
+    </xs:simpleContent>
   </xs:complexType>
+
+  <xs:complexType name="Break"/>
 
   <xs:complexType name="TextWithBreaks" mixed="true">
     <xs:sequence>
@@ -97,8 +126,27 @@
   </xs:complexType>
 
   <!-- Inline styles and annotations inherit the restrictions of the containing cell or annotation. -->
-  <xs:complexType name="Emoji">
+  <xs:complexType name="Emoji" mixed="true">
     <xs:attribute name="id" type="NonBlankText" use="required"/>
+    <xs:attributeGroup ref="ExtraAttributes"/>
+  </xs:complexType>
+
+  <xs:complexType name="LinkText" mixed="true">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="br" type="Break"/>
+      <xs:element name="b" type="LinkText"/>
+      <xs:element name="i" type="LinkText"/>
+      <xs:element name="u" type="LinkText"/>
+      <xs:element name="s" type="LinkText"/>
+      <xs:element name="color" type="LinkColor"/>
+    </xs:choice>
+  </xs:complexType>
+  <xs:complexType name="LinkColor">
+    <xs:complexContent>
+      <xs:extension base="LinkText">
+        <xs:attribute name="value" type="NonEmptyString" use="required"/>
+      </xs:extension>
+    </xs:complexContent>
   </xs:complexType>
 
   <xs:group name="InlineLeaves">
@@ -109,7 +157,7 @@
         <xs:complexType>
           <xs:complexContent>
             <xs:extension base="TextWithBreaks">
-              <xs:attributeGroup ref="IgnoredAttributes"/>
+              <xs:attributeGroup ref="ExtraAttributes"/>
             </xs:extension>
           </xs:complexContent>
         </xs:complexType>
@@ -117,19 +165,19 @@
       <xs:element name="a">
         <xs:complexType>
           <xs:complexContent>
-            <xs:extension base="TextWithBreaks">
+            <xs:extension base="LinkText">
               <xs:attribute name="href" type="xs:string"/>
-              <xs:attributeGroup ref="IgnoredAttributes"/>
+              <xs:attributeGroup ref="ExtraAttributes"/>
             </xs:extension>
           </xs:complexContent>
         </xs:complexType>
       </xs:element>
       <xs:element name="entry">
         <xs:complexType>
-          <xs:attribute name="type" type="EntryType" use="required"/>
+          <xs:attribute name="type" type="NonEmptyString" use="required"/>
           <xs:attribute name="id" type="xs:string"/>
           <xs:attribute name="count" type="xs:string"/>
-          <xs:attributeGroup ref="IgnoredAttributes"/>
+          <xs:attributeGroup ref="ExtraAttributes"/>
         </xs:complexType>
       </xs:element>
     </xs:choice>
@@ -172,68 +220,94 @@
 
   <xs:complexType name="InlineContent" mixed="true">
     <xs:group ref="InlineItems" minOccurs="0" maxOccurs="unbounded"/>
-    <xs:attributeGroup ref="IgnoredAttributes"/>
   </xs:complexType>
   <xs:complexType name="CellInlineContent" mixed="true">
     <xs:group ref="CellInlineItems" minOccurs="0" maxOccurs="unbounded"/>
-    <xs:attributeGroup ref="IgnoredAttributes"/>
   </xs:complexType>
   <xs:complexType name="AnnotationInlineContent" mixed="true">
     <xs:group ref="AnnotationInlineItems" minOccurs="0" maxOccurs="unbounded"/>
-    <xs:attributeGroup ref="IgnoredAttributes"/>
   </xs:complexType>
 
   <xs:complexType name="ColorContent">
     <xs:complexContent>
       <xs:extension base="InlineContent">
-        <xs:attribute name="value" type="ColorValue" use="required"/>
+        <xs:attribute name="value" type="NonEmptyString" use="required"/>
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>
   <xs:complexType name="CellColorContent">
     <xs:complexContent>
       <xs:extension base="CellInlineContent">
-        <xs:attribute name="value" type="ColorValue" use="required"/>
+        <xs:attribute name="value" type="NonEmptyString" use="required"/>
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>
   <xs:complexType name="AnnotationColorContent">
     <xs:complexContent>
       <xs:extension base="AnnotationInlineContent">
-        <xs:attribute name="value" type="ColorValue" use="required"/>
+        <xs:attribute name="value" type="NonEmptyString" use="required"/>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <xs:complexType name="AnnotationTitle">
+    <xs:complexContent>
+      <xs:extension base="AnnotationInlineContent">
+        <xs:attributeGroup ref="XmlSpace"/>
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>
 
   <xs:complexType name="Annotation">
     <xs:all>
-      <xs:element name="title" type="AnnotationInlineContent"/>
+      <xs:element name="title" type="AnnotationTitle"/>
       <xs:element name="content" type="AnnotationContent"/>
     </xs:all>
-    <xs:attributeGroup ref="IgnoredAttributes"/>
   </xs:complexType>
   <xs:complexType name="CellAnnotation">
     <xs:all>
-      <xs:element name="title" type="AnnotationInlineContent"/>
+      <xs:element name="title" type="AnnotationTitle"/>
       <xs:element name="content" type="CellAnnotationContent"/>
     </xs:all>
-    <xs:attributeGroup ref="IgnoredAttributes"/>
   </xs:complexType>
 
   <xs:group name="BlockLeaves">
     <xs:choice>
+      <xs:element name="link-card">
+        <xs:complexType mixed="true">
+          <xs:attribute name="href" type="xs:string"/>
+          <xs:attributeGroup ref="ExtraAttributes"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="extension" type="xs:anyType">
+        <xs:annotation>
+          <xs:documentation>One opaque element, nested directly or escaped as XML text.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
       <xs:element name="img" type="ImageBlock"/>
       <xs:element name="line">
         <xs:complexType>
           <xs:attribute name="kind" type="xs:string"/>
-          <xs:attributeGroup ref="IgnoredAttributes"/>
+          <xs:attributeGroup ref="ExtraAttributes"/>
         </xs:complexType>
       </xs:element>
       <xs:element name="video">
         <xs:complexType>
+          <xs:sequence>
+            <xs:element name="cover" minOccurs="0">
+              <xs:complexType>
+                <xs:attribute name="url" type="xs:string"/>
+                <xs:attribute name="description" type="xs:string"/>
+                <xs:attributeGroup ref="ExtraAttributes"/>
+              </xs:complexType>
+            </xs:element>
+          </xs:sequence>
+          <xs:attribute name="url" type="xs:string"/>
+          <xs:attribute name="width" type="xs:string"/>
+          <xs:attribute name="height" type="xs:string"/>
           <xs:attribute name="kind" type="VideoKind" use="required"/>
           <xs:attribute name="id" type="NonEmptyString" use="required"/>
-          <xs:attributeGroup ref="IgnoredAttributes"/>
+          <xs:attributeGroup ref="ExtraAttributes"/>
         </xs:complexType>
       </xs:element>
     </xs:choice>
@@ -243,6 +317,7 @@
     <xs:complexContent>
       <xs:extension base="InlineContent">
         <xs:attribute name="value" type="xs:string"/>
+        <xs:attributeGroup ref="ExtraAttributes"/>
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>
@@ -250,6 +325,7 @@
     <xs:complexContent>
       <xs:extension base="CellInlineContent">
         <xs:attribute name="value" type="xs:string"/>
+        <xs:attributeGroup ref="ExtraAttributes"/>
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>
@@ -257,6 +333,7 @@
     <xs:complexContent>
       <xs:extension base="AnnotationInlineContent">
         <xs:attribute name="value" type="xs:string"/>
+        <xs:attributeGroup ref="ExtraAttributes"/>
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>
@@ -267,9 +344,10 @@
     <xs:choice>
       <xs:group ref="InlineItems"/>
       <xs:group ref="BlockLeaves"/>
-      <xs:element name="h1" type="InlineContent"/>
-      <xs:element name="h2" type="InlineContent"/>
-      <xs:element name="h3" type="InlineContent"/>
+      <xs:element name="p" type="Align"/>
+      <xs:element name="h1" type="Align"/>
+      <xs:element name="h2" type="Align"/>
+      <xs:element name="h3" type="Align"/>
       <xs:element name="align" type="Align"/>
       <xs:element name="quote" type="BodyContent"/>
       <xs:element name="ul" type="List"/>
@@ -284,33 +362,42 @@
     </xs:choice>
   </xs:group>
 
+  <xs:complexType name="DocumentBody" mixed="true">
+    <xs:group ref="BodyItems" minOccurs="0" maxOccurs="unbounded"/>
+  </xs:complexType>
   <xs:complexType name="BodyContent" mixed="true">
     <xs:group ref="BodyItems" minOccurs="0" maxOccurs="unbounded"/>
-    <xs:attributeGroup ref="IgnoredAttributes"/>
+    <xs:attributeGroup ref="ExtraAttributes"/>
   </xs:complexType>
 
-  <xs:complexType name="CellContent" mixed="true">
-    <xs:choice minOccurs="0" maxOccurs="unbounded">
+  <xs:group name="CellItems">
+    <xs:choice>
       <xs:group ref="CellInlineItems"/>
       <xs:group ref="BlockLeaves"/>
-      <xs:element name="h1" type="CellInlineContent"/>
-      <xs:element name="h2" type="CellInlineContent"/>
-      <xs:element name="h3" type="CellInlineContent"/>
+      <xs:element name="p" type="CellAlign"/>
+      <xs:element name="h1" type="CellAlign"/>
+      <xs:element name="h2" type="CellAlign"/>
+      <xs:element name="h3" type="CellAlign"/>
       <xs:element name="align" type="CellAlign"/>
       <xs:element name="quote" type="CellContent"/>
       <xs:element name="ul" type="CellList"/>
       <xs:element name="ol" type="CellList"/>
     </xs:choice>
-    <xs:attributeGroup ref="IgnoredAttributes"/>
+  </xs:group>
+
+  <xs:complexType name="CellContent" mixed="true">
+    <xs:group ref="CellItems" minOccurs="0" maxOccurs="unbounded"/>
+    <xs:attributeGroup ref="ExtraAttributes"/>
   </xs:complexType>
 
   <xs:group name="AnnotationBodyLeaves">
     <xs:choice>
       <xs:group ref="AnnotationInlineItems"/>
       <xs:group ref="BlockLeaves"/>
-      <xs:element name="h1" type="AnnotationInlineContent"/>
-      <xs:element name="h2" type="AnnotationInlineContent"/>
-      <xs:element name="h3" type="AnnotationInlineContent"/>
+      <xs:element name="p" type="AnnotationAlign"/>
+      <xs:element name="h1" type="AnnotationAlign"/>
+      <xs:element name="h2" type="AnnotationAlign"/>
+      <xs:element name="h3" type="AnnotationAlign"/>
       <xs:element name="align" type="AnnotationAlign"/>
     </xs:choice>
   </xs:group>
@@ -323,7 +410,7 @@
       <xs:element name="ol" type="AnnotationList"/>
       <xs:element name="table" type="AnnotationTable"/>
     </xs:choice>
-    <xs:attributeGroup ref="IgnoredAttributes"/>
+    <xs:attributeGroup ref="ExtraAttributes"/>
   </xs:complexType>
 
   <xs:complexType name="CellAnnotationContent" mixed="true">
@@ -333,7 +420,7 @@
       <xs:element name="ul" type="CellAnnotationList"/>
       <xs:element name="ol" type="CellAnnotationList"/>
     </xs:choice>
-    <xs:attributeGroup ref="IgnoredAttributes"/>
+    <xs:attributeGroup ref="ExtraAttributes"/>
   </xs:complexType>
 
   <!-- Older lists may put sublists after their owning li, in addition to nesting inside it. -->
@@ -345,7 +432,7 @@
         <xs:element name="ol" type="List"/>
       </xs:choice>
     </xs:sequence>
-    <xs:attributeGroup ref="IgnoredAttributes"/>
+    <xs:attributeGroup ref="ExtraAttributes"/>
   </xs:complexType>
   <xs:complexType name="CellList">
     <xs:sequence minOccurs="0" maxOccurs="unbounded">
@@ -355,7 +442,7 @@
         <xs:element name="ol" type="CellList"/>
       </xs:choice>
     </xs:sequence>
-    <xs:attributeGroup ref="IgnoredAttributes"/>
+    <xs:attributeGroup ref="ExtraAttributes"/>
   </xs:complexType>
   <xs:complexType name="AnnotationList">
     <xs:sequence minOccurs="0" maxOccurs="unbounded">
@@ -365,7 +452,7 @@
         <xs:element name="ol" type="AnnotationList"/>
       </xs:choice>
     </xs:sequence>
-    <xs:attributeGroup ref="IgnoredAttributes"/>
+    <xs:attributeGroup ref="ExtraAttributes"/>
   </xs:complexType>
   <xs:complexType name="CellAnnotationList">
     <xs:sequence minOccurs="0" maxOccurs="unbounded">
@@ -375,32 +462,49 @@
         <xs:element name="ol" type="CellAnnotationList"/>
       </xs:choice>
     </xs:sequence>
-    <xs:attributeGroup ref="IgnoredAttributes"/>
+    <xs:attributeGroup ref="ExtraAttributes"/>
+  </xs:complexType>
+
+  <xs:complexType name="ImageCaption">
+    <xs:complexContent>
+      <xs:extension base="TextWithBreaks">
+        <xs:attributeGroup ref="XmlSpace"/>
+      </xs:extension>
+    </xs:complexContent>
   </xs:complexType>
 
   <xs:complexType name="ImageBlock">
     <xs:all>
-      <xs:element name="id" type="PlainText" minOccurs="0"/>
-      <xs:element name="format" type="PlainText" minOccurs="0"/>
-      <xs:element name="width" type="PlainText"/>
-      <xs:element name="height" type="PlainText"/>
-      <xs:element name="size" type="PlainText"/>
-      <xs:element name="url" type="PlainText"/>
-      <xs:element name="description" type="TextWithBreaks"/>
+      <xs:element name="id" type="ImageField" minOccurs="0"/>
+      <xs:element name="format" type="ImageField" minOccurs="0"/>
+      <xs:element name="width" type="ImageField"/>
+      <xs:element name="height" type="ImageField"/>
+      <xs:element name="size" type="ImageField"/>
+      <xs:element name="isAIGC" type="ImageField" minOccurs="0"/>
+      <xs:element name="clientWidth" type="ImageField" minOccurs="0"/>
+      <xs:element name="url" type="ImageField"/>
+      <xs:element name="description" type="ImageCaption"/>
     </xs:all>
-    <xs:attributeGroup ref="IgnoredAttributes"/>
+    <xs:attributeGroup ref="ExtraAttributes"/>
   </xs:complexType>
 
   <xs:attributeGroup name="ComplexTableAttributes">
     <xs:attribute name="header" type="TableHeader"/>
-    <xs:attribute name="widths" type="xs:string"/>
-    <xs:attributeGroup ref="IgnoredAttributes"/>
+    <xs:attribute name="widths" type="xs:string">
+      <xs:annotation><xs:documentation>Comma-separated widths. An empty string selects automatic sizing.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="description" type="xs:string"/>
+    <xs:attribute name="horizontalBorders" type="xs:string"/>
+    <xs:attribute name="verticalBorders" type="xs:string"/>
+    <xs:attributeGroup ref="ExtraAttributes"/>
   </xs:attributeGroup>
 
   <xs:attributeGroup name="CellPosition">
     <xs:attribute name="col" type="xs:string"/>
     <xs:attribute name="rowspan" type="xs:string"/>
     <xs:attribute name="colspan" type="xs:string"/>
+    <xs:attribute name="background" type="xs:string"/>
+    <xs:attribute name="valign" type="xs:string"/>
   </xs:attributeGroup>
 
   <xs:complexType name="ComplexCell">
@@ -423,14 +527,14 @@
       <xs:element name="td" type="ComplexCell"/>
       <xs:element name="th" type="ComplexCell"/>
     </xs:choice>
-    <xs:attributeGroup ref="IgnoredAttributes"/>
+    <xs:attributeGroup ref="ExtraAttributes"/>
   </xs:complexType>
   <xs:complexType name="AnnotationTableRow">
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="td" type="AnnotationTableCell"/>
       <xs:element name="th" type="AnnotationTableCell"/>
     </xs:choice>
-    <xs:attributeGroup ref="IgnoredAttributes"/>
+    <xs:attributeGroup ref="ExtraAttributes"/>
   </xs:complexType>
 
   <xs:complexType name="ComplexTable">
@@ -447,18 +551,17 @@
   </xs:complexType>
   <xs:complexType name="SimpleRow">
     <xs:sequence>
-      <xs:element name="cell" minOccurs="2" maxOccurs="2">
+      <xs:element name="cell" minOccurs="1" maxOccurs="2">
         <xs:complexType>
           <xs:complexContent>
             <xs:extension base="TextWithBreaks">
               <xs:attribute name="label" type="xs:string"/>
-              <xs:attributeGroup ref="IgnoredAttributes"/>
+              <xs:attributeGroup ref="XmlSpace"/>
             </xs:extension>
           </xs:complexContent>
         </xs:complexType>
       </xs:element>
     </xs:sequence>
-    <xs:attributeGroup ref="IgnoredAttributes"/>
   </xs:complexType>
 
   <!-- A direct chapter table can be a simple table (including an empty one) or a complex table. -->
@@ -475,7 +578,7 @@
       <xs:extension base="TextWithBreaks">
         <xs:attribute name="name" type="xs:string"/>
         <xs:attribute name="src" type="xs:string"/>
-        <xs:attributeGroup ref="IgnoredAttributes"/>
+        <xs:attributeGroup ref="XmlSpace"/>
       </xs:extension>
     </xs:complexContent>
   </xs:complexType>
@@ -483,19 +586,21 @@
     <xs:sequence>
       <xs:element name="audio" type="AudioItem" minOccurs="0" maxOccurs="unbounded"/>
     </xs:sequence>
-    <xs:attributeGroup ref="IgnoredAttributes"/>
   </xs:complexType>
 
+  <xs:complexType name="IntroDescription" mixed="true">
+    <xs:group ref="BodyItems" minOccurs="0" maxOccurs="unbounded"/>
+    <xs:attribute name="format" type="BlockFormat"/>
+  </xs:complexType>
   <xs:complexType name="ImageIntro">
     <xs:all>
       <xs:element name="name" type="PlainText"/>
       <xs:element name="type" type="PlainText"/>
       <xs:element name="imgUrl" type="PlainText"/>
-      <xs:element name="description" type="InlineContent"/>
+      <xs:element name="description" type="IntroDescription"/>
     </xs:all>
-    <xs:attributeGroup ref="IgnoredAttributes"/>
   </xs:complexType>
-  <xs:complexType name="Tab" mixed="true">
+  <xs:complexType name="ChapterTab" mixed="true">
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:group ref="BodyItems"/>
       <xs:element name="imgIntro" type="ImageIntro"/>
@@ -503,10 +608,21 @@
     </xs:choice>
     <xs:attribute name="name" type="xs:string"/>
     <xs:attribute name="icon" type="xs:string"/>
-    <xs:attributeGroup ref="IgnoredAttributes"/>
+  </xs:complexType>
+  <xs:complexType name="Tab" mixed="true">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:group ref="BodyItems"/>
+      <xs:element name="imgIntro" type="ImageIntro"/>
+    </xs:choice>
+    <xs:attribute name="name" type="xs:string"/>
+    <xs:attribute name="icon" type="xs:string"/>
   </xs:complexType>
 
   <xs:complexType name="DialogText" mixed="true">
+    <xs:group ref="CellItems" minOccurs="0" maxOccurs="unbounded"/>
+    <xs:attribute name="format" type="BlockFormat"/>
+  </xs:complexType>
+  <xs:complexType name="PlainDialogText" mixed="true">
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="br" type="Break"/>
       <xs:element name="emoji" type="Emoji"/>
@@ -517,25 +633,24 @@
       <xs:element name="text" type="DialogText"/>
       <xs:element name="image">
         <xs:complexType>
-          <xs:attribute name="src" type="NonBlankText" use="required"/>
+          <xs:attribute name="src" type="xs:string"/>
         </xs:complexType>
       </xs:element>
     </xs:choice>
     <xs:attribute name="side" type="DialogSide" use="required"/>
-    <xs:attribute name="avatar" type="NonBlankText" use="required"/>
+    <xs:attribute name="avatar" type="xs:string"/>
     <xs:attribute name="name" type="xs:string"/>
   </xs:complexType>
   <xs:complexType name="DialogBranches">
     <xs:sequence>
-      <xs:element name="branch" maxOccurs="unbounded">
-        <xs:complexType>
-          <xs:sequence>
-            <xs:element name="message" type="DialogMessage" minOccurs="2" maxOccurs="unbounded"/>
-          </xs:sequence>
-          <xs:attribute name="name" type="xs:string" use="required"/>
-        </xs:complexType>
-      </xs:element>
+      <xs:element name="branch" type="DialogBranch" minOccurs="0" maxOccurs="unbounded"/>
     </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="DialogBranch">
+    <xs:sequence>
+      <xs:element name="message" type="DialogMessage" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="name" type="xs:string" use="required"/>
   </xs:complexType>
   <xs:complexType name="DialogDivider">
     <xs:simpleContent>
@@ -545,11 +660,54 @@
     </xs:simpleContent>
   </xs:complexType>
 
+  <!-- The language service selects the content model using the chapter flags. -->
+  <xs:complexType name="TableChapter">
+    <xs:sequence>
+      <xs:element name="table" type="SimpleTable"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="SimpleTable">
+    <xs:sequence>
+      <xs:element name="row" type="SimpleRow" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="AudioChapter">
+    <xs:choice>
+      <xs:element name="audios" type="Audios"/>
+      <xs:element name="tab" type="AudioTab" maxOccurs="unbounded"/>
+    </xs:choice>
+  </xs:complexType>
+  <xs:complexType name="AudioTab">
+    <xs:sequence>
+      <xs:element name="audios" type="Audios"/>
+    </xs:sequence>
+    <xs:attribute name="name" type="xs:string"/>
+    <xs:attribute name="icon" type="xs:string"/>
+  </xs:complexType>
+  <xs:complexType name="DialogChapter">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="message" type="DialogMessage"/>
+      <xs:element name="branches" type="DialogBranches"/>
+      <xs:element name="divider" type="DialogDivider"/>
+    </xs:choice>
+  </xs:complexType>
+  <xs:complexType name="TabbedChapter">
+    <xs:sequence>
+      <xs:element name="tab" type="Tab" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="CommonChapter" mixed="true">
+    <xs:choice>
+      <xs:group ref="BodyItems" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="tab" type="Tab" maxOccurs="unbounded"/>
+    </xs:choice>
+  </xs:complexType>
+
   <xs:complexType name="Chapter" mixed="true">
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:group ref="BodyItemsWithoutTable"/>
       <xs:element name="table" type="ChapterTable"/>
-      <xs:element name="tab" type="Tab"/>
+      <xs:element name="tab" type="ChapterTab"/>
       <xs:element name="audios" type="Audios"/>
       <xs:element name="message" type="DialogMessage"/>
       <xs:element name="branches" type="DialogBranches"/>
@@ -560,14 +718,13 @@
     <xs:attribute name="table" type="xs:string"/>
     <xs:attribute name="audio" type="xs:string"/>
     <xs:attribute name="dialog" type="xs:string"/>
-    <xs:attributeGroup ref="IgnoredAttributes"/>
+    <xs:attribute name="tabStyle" type="TabStyle"/>
   </xs:complexType>
   <xs:complexType name="ChapterGroup">
     <xs:sequence>
       <xs:element name="chapter" type="Chapter" minOccurs="0" maxOccurs="unbounded"/>
     </xs:sequence>
     <xs:attribute name="name" type="xs:string" use="required"/>
-    <xs:attributeGroup ref="IgnoredAttributes"/>
   </xs:complexType>
 
   <xs:complexType name="MetaInfo">
@@ -595,11 +752,9 @@
               </xs:complexType>
             </xs:element>
           </xs:sequence>
-          <xs:attributeGroup ref="IgnoredAttributes"/>
         </xs:complexType>
       </xs:element>
     </xs:all>
-    <xs:attributeGroup ref="IgnoredAttributes"/>
   </xs:complexType>
 
   <xs:element name="sklandDocument">
@@ -614,7 +769,7 @@
         <xs:element name="description">
           <xs:complexType>
             <xs:complexContent>
-              <xs:extension base="BodyContent">
+              <xs:extension base="DocumentBody">
                 <xs:attribute name="source" type="xs:string"/>
               </xs:extension>
             </xs:complexContent>
@@ -622,7 +777,9 @@
         </xs:element>
         <xs:element name="chapters" type="ChapterGroup"/>
       </xs:choice>
-      <xs:attributeGroup ref="IgnoredAttributes"/>
+      <xs:attribute name="draft" type="DraftFlag" default="false">
+        <xs:annotation><xs:documentation>Allow unfinished dialogue and one-cell simple rows while editing XML.</xs:documentation></xs:annotation>
+      </xs:attribute>
     </xs:complexType>
   </xs:element>
 </xs:schema>

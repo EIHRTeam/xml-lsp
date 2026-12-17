@@ -45,6 +45,34 @@ async function verifyPackage(name: string): Promise<void> {
 
 await Promise.all(directories.map(verifyPackage))
 
+// Exercise the browser-targeted service without native DOM APIs. Parsing a
+// namespaced extension requires the parser, namespace checks and serializer.
+const probe = spawnSync(
+  process.execPath,
+  [
+    '--input-type=module',
+    '--eval',
+    `
+  import assert from 'node:assert/strict'
+  delete globalThis.DOMParser
+  delete globalThis.XMLSerializer
+  const {createXmlLanguageService} = await import('./dist/npm/language-service/index.js')
+  const service = createXmlLanguageService()
+  const text = '<sklandDocument><itemId>1</itemId><metainfo><name/><cover/><subTypes/></metainfo>' +
+    '<description><extension xmlns:x="urn:test"><x:future/></extension></description></sklandDocument>'
+  service.openDocument({uri: 'file:///probe', text, version: 1})
+  assert.deepEqual(service.diagnostics('file:///probe'), [])
+`,
+  ],
+  { encoding: 'utf8', timeout: 3000 },
+)
+assert.equal(probe.status, 0, probe.stderr)
+for (const dir of ['dist/npm', 'extensions/vscode/dist']) {
+  const notices = await readFile(dir + '/ThirdPartyNotices.txt', 'utf8')
+  for (const dependency of ['@eihrteam/xml@1.1.0', 'saxes@6.0.0', 'xmlchars@2.2.0'])
+    assert.ok(notices.includes(dependency), 'Missing notice for ' + dependency)
+}
+
 const browserBundles = [
   ...directories.map((name) => `packages/${name}/dist/index.js`),
   ...['browser.js', 'worker.js'].map((name) => 'packages/language-server/dist/' + name),

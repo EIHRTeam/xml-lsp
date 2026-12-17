@@ -35,11 +35,16 @@ export async function bundleNotices(
           /^(?:licen[sc]e|third[-_ ]?party[-_ ]?notices|notice)(?:\.[^.]+)?$/i.test(name),
         )
         .sort()
-      if (!files.some((name) => /^licen[sc]e/i.test(name)))
-        throw new Error('Missing license for ' + manifest.name)
       const text = await Promise.all(
         files.map(async (name) => name + '\n' + (await readFile(join(path, name), 'utf8')).trim()),
       )
+      if (!files.some((name) => /^licen[sc]e/i.test(name))) {
+        // The 6.0.0 tarball omits LICENSE. Use the file from the published gitHead.
+        // https://github.com/lddubeau/saxes/blob/211fa0ebec9b628affc09219199639887174bfc3/LICENSE
+        if (manifest.name !== 'saxes' || manifest.version !== '6.0.0')
+          throw new Error('Missing license for ' + manifest.name)
+        text.push('LICENSE\n' + (await readFile('reference/saxes-6.0.0-LICENSE', 'utf8')).trim())
+      }
       found.set(`${manifest.name}@${manifest.version}`, text.join('\n\n'))
     }
     for (const name of Object.keys(manifest.dependencies ?? {})) {

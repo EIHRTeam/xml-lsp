@@ -6,7 +6,16 @@
 
 P0 提供容错解析、语法、Schema 及转换诊断，上下文标签、属性和值补全，Hover、多文档生命周期和增量同步。P1 提供格式化、范围格式化、Quick Fix、大纲、折叠、联动编辑和文档链接。Ace 适配器展示 P0 和格式化。
 
-## 技术验证
+## 1.1.0 适配验收
+
+2026 年 12 月 18 日在 macOS 上使用 Node 24.21.0 和 pnpm 12.11.2，验证了 npm 发布的 `@eihrteam/xml@1.1.0`。草稿、富文本和扩展样例取自上游 authoring、authoring-rich 和 integrity 测试，已纳入本仓库，运行测试无需相邻仓库。
+
+- `pnpm format:check` 和 `pnpm check` 通过。59 项 Vitest 测试覆盖语言服务、浏览器客户端和 stdio，包括增量切换草稿、章节模式与块格式，以及格式化前后模型一致和重复格式化无改动。
+- `xmllint` 使用参考 XSD 验证旧版上游样例、草稿、富文本和后两者经 1.1.0 重新输出的 XML，5 份输入全部通过。隐式扩展块由语言服务识别，外部 XSD 校验时可使用显式 `extension` 包装。
+- `pnpm test:package` 通过干净安装及 stdio 验证。产物检查覆盖缺少原生 DOM 时解析带命名空间的扩展、第三方许可证和浏览器运行限制。归档中补入了 saxes 6.0.0 发布提交随附的许可证。
+- `pnpm test:browser` 和 `pnpm test:mv3` 共 6 项通过，覆盖三种运行环境的诊断一致性、Monaco 与 Ace 的信息提示及离线运行。VS Code Desktop 通过 `pnpm test:vscode`，验证了扩展提示级别与定位。`pnpm package:vscode` 成功生成 VSIX。
+
+## 技术验证（1.0.0 历史记录）
 
 | 模块               | 版本及选择                                                                                                                       |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -21,7 +30,7 @@ XSD 来自当前仓库的参考文件。上游转换器没有随 npm 包分发 X
 
 工程验收包括生成元数据比较、类型、Lint、格式检查、15 项单元及 stdio 协议测试、包导出、干净安装、CLI 冒烟及 VSIX 打包。6 项 Playwright 测试均通过，覆盖 Monaco、Ace、Node 与两种浏览器上下文的一致性、真实 MV3 扩展和扩展源 iframe。MV3 验证默认 CSP、离线编辑、无远程请求和页面关闭释放 Worker。VS Code Desktop 1.147.0 使用独立 Extension Host 验证。`../xml` 的上游转换器测试共 144 项通过。
 
-## 性能测量
+## 性能测量（1.0.0 历史记录）
 
 使用 Apple M4 Pro、24 GiB RAM、macOS arm64、Node 24.21.0、Chromium 159.0.8154.6。10 KiB、100 KiB 和 1 MiB 各运行 10 次。5 MiB 和 20 MiB 各运行一次压力测试。样本由复杂表格、对话分支及富文本按固定算法生成。可用 `pnpm benchmark --browser` 重跑，输出完整 JSON。
 
@@ -54,4 +63,4 @@ Node stdio 初始化 P95 为 46.27 ms，空闲 RSS P95 为 61.84 MiB。浏览器
 
 VS Code Web 入口可打包，集成验收覆盖桌面 Extension Host。Chromium 159 实测 Content Script 在网页源直接创建扩展 Worker 时返回 `SecurityError`，从同一 Content Script 嵌入扩展源 iframe 后 Worker 可正常初始化。完整通用 XSD 验证、Astrivagant Profile、InPageEdit 和本地资源索引属于后续范围。
 
-转换器 1.0.0 提供文档级首条领域错误。详细的 XSD 与转换范围差异和诊断策略见架构说明。[架构和兼容性](architecture.md)
+转换器 1.1.0 提供文档级首条领域错误。详细的 XSD 与转换范围差异和诊断策略见架构说明。[架构和兼容性](architecture.md)

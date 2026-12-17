@@ -108,9 +108,12 @@ function attribute(node: SyntaxNode, text: string): XmlAttribute {
   return { name, span, equals, quote, closed, value: { from, to }, decoded }
 }
 
+const xmlNamespace = 'http://www.w3.org/XML/1998/namespace'
+const xmlnsNamespace = 'http://www.w3.org/2000/xmlns/'
+
 function namespaceOf(element: XmlElement, prefix: string): string | undefined {
-  if (prefix === 'xml') return 'http://www.w3.org/XML/1998/namespace'
-  if (prefix === 'xmlns') return 'http://www.w3.org/2000/xmlns/'
+  if (prefix === 'xml') return xmlNamespace
+  if (prefix === 'xmlns') return xmlnsNamespace
   for (let owner: XmlElement | undefined = element; owner; owner = owner.parent) {
     const binding = owner.attributes.find(
       (attr) => attr.name.name === (prefix ? 'xmlns:' + prefix : 'xmlns'),
@@ -178,8 +181,26 @@ export function readTree(text: string, tree: Tree | undefined): XmlTree {
             return uri || '?'
           }
           element.namespace = ns(element.name)
+          if (element.namespace === xmlnsNamespace)
+            push(
+              'invalid-namespace',
+              element.name,
+              'The xmlns namespace is reserved for declarations.',
+            )
           const seen = new Map<string, NamedSpan>()
           for (const attr of attributes) {
+            const name = attr.name.name
+            if (attr.closed && (name === 'xmlns' || name.startsWith('xmlns:'))) {
+              const prefix = name === 'xmlns' ? '' : name.slice(6)
+              if (
+                prefix === 'xmlns' ||
+                attr.decoded === xmlnsNamespace ||
+                (prefix === 'xml') !== (attr.decoded === xmlNamespace) ||
+                (prefix && !attr.decoded)
+              ) {
+                push('invalid-namespace', attr.name, 'Invalid XML namespace binding.')
+              }
+            }
             const local = attr.name.name.split(':').at(-1)
             const key = attr.name.name.includes(':') ? `${ns(attr.name)}:${local}` : ':' + local
             const prior = seen.get(key)

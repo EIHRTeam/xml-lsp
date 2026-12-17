@@ -31,9 +31,16 @@ export async function exerciseEditor(page: Page, editor: 'monaco' | 'ace'): Prom
     }, text)
   }
   await paste(
+    '<sklandDocument><itemId>1</itemId><metainfo><name>X</name><cover/><subTypes/></metainfo>\n<description><future><nested/></future></description>\n</sklandDocument>',
+  )
+  await expect(page.getByRole('status')).toHaveText('1 条诊断')
+  const info = page.locator(editor === 'monaco' ? '.squiggly-info' : '.ace_info')
+  await expect(info.first()).toBeVisible()
+  await paste(
     '<sklandDocument><itemId>1</itemId><metainfo><name>X</name><cover/><subTypes/></metainfo>\n<description><color value="unknown">red</color></description>\n</sklandDocument>',
   )
   await expect(page.getByRole('status')).toHaveText('1 条诊断')
+  await expect(info).toHaveCount(0)
   const editorRegion = page.getByRole('main')
   const candidate = editorRegion
     .locator(editor === 'monaco' ? '.view-line span' : '.ace_text-layer span')

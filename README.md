@@ -11,6 +11,25 @@ npx skland-xml-language-server --stdio
 
 纯分析 API 由 `@eihrteam/xml-lsp` 导出。Worker 和编辑器适配器可以从相应子路径导入。
 
+## 编辑草稿
+
+语言服务按 `@eihrteam/xml@1.1.0` 的 XML 编辑规则检查文档。给根元素加上 `draft="true"`，就能先写对话、稍后补头像，也能在简单表格中暂时只填一格。
+
+```xml
+<sklandDocument draft="true">
+  <itemId>42</itemId>
+  <metainfo><name>示例</name><cover/><subTypes/></metainfo>
+  <description><p>  保留段首空格和行内<br/>换行  </p></description>
+  <chapters name="剧情">
+    <chapter name="初次见面" dialog="true">
+      <message side="me"><text format="blocks"><p>你好</p></text></message>
+    </chapter>
+  </chapters>
+</sklandDocument>
+```
+
+移除 `draft` 或设为 `false` 可检查完整性。上例需要给 `message` 补上非空的 `avatar`。正文中的未知块会显示 `extension-block` 信息提示。明确要保留的扩展可以写成 `<extension><future/></extension>`。部分编辑内容只能保存为 XML，导出 Wiki 或提交 JSON 时请另行检查目标格式。
+
 ## 快速开始
 
 需要 Node.js 24 LTS 和 pnpm 12.11.2。项目锁定 TypeScript 7.1.0-beta。

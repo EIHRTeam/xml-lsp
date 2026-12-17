@@ -94,7 +94,7 @@
     "vscode-languageserver-types": "3.17.5"
   },
   "devDependencies": {
-    "@eihrteam/xml": "1.0.0",
+    "@eihrteam/xml": "1.1.0",
     "@playwright/test": "1.65.1",
     "@tsdown/css": "0.23.7",
     "@types/node": "24",

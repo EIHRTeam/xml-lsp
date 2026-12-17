@@ -14,11 +14,14 @@ import { schema } from './schema.generated.js'
 import type { AttributeDeclaration, ElementDeclaration } from './schema-model.js'
 import {
   attributeValues,
-  chooseDeclaration,
-  contentModel,
+  attributesFor,
+  contextFor,
   getSimpleType,
-  getType,
-} from './validation.js'
+  isExtension,
+  singleton,
+  suggestChild,
+  suggestAttribute,
+} from './schema-context.js'
 
 export interface CompletionOptions {
   snippets?: boolean
@@ -35,13 +38,14 @@ function childCandidates(
   offset: number,
 ): ElementDeclaration[] {
   if (!parent) return schema.roots
-  const decl = chooseDeclaration(parent)
-  if (!decl) return []
-  const model = contentModel(decl.type)
+  const context = contextFor(parent)
+  if (!context) return []
+  const { model } = context
   let state = model.start
   const following: string[] = []
   for (const child of parent.children) {
-    if (child === replacing || !child.name.name || child.namespace) continue
+    if (child === replacing || !child.name.name || child.namespace || isExtension(context, child))
+      continue
     if (child.span.from >= offset) {
       following.push(child.name.name)
       if (following.length > 128) break
@@ -50,7 +54,15 @@ function childCandidates(
       if (next.length) state = next
     }
   }
-  const results = model.candidates(state)
+  const results = model.candidates(state).filter((item) => {
+    if (!suggestChild(parent, item.name, context.draft)) return false
+    if (singleton(parent, item.name)) {
+      return !parent.children.some(
+        (child) => child !== replacing && !child.namespace && child.name.name === item.name,
+      )
+    }
+    return true
+  })
   if (following.length && following.length <= 128) {
     const compatible = results.filter((item) => {
       let next = model.advance(state, item.name)
@@ -141,9 +153,11 @@ export function completion(
     current && matches(current.open, offset) && (!current.complete || offset < current.open.to)
   if (opening && current && (matches(current.name, offset) || !current.name.name)) {
     const existingAttrs = current.attributes.length > 0
+    const draft = current.parent && contextFor(current.parent)?.draft
     for (const decl of childCandidates(current.parent, current, current.span.from)) {
-      const required =
-        getType(decl.type)?.attributes.filter((attribute) => attribute.required) ?? []
+      const required = attributesFor(decl, !!draft, current.parent).filter(
+        (attribute) => attribute.required,
+      )
       const snippet = options.snippets && !current.complete && !existingAttrs && required.length > 0
       const value = snippet
         ? decl.name +
@@ -176,8 +190,7 @@ export function completion(
   }
 
   if (opening && current) {
-    const declaration = chooseDeclaration(current)
-    const type = declaration && getType(declaration.type)
+    const type = contextFor(current)?.type
     if (!type) return result
     const currentAttr = current.attributes.find((attr) => matches(attr.span, offset))
     if (currentAttr?.equals !== undefined && offset >= currentAttr.equals) {
@@ -185,7 +198,7 @@ export function completion(
       const decl = type.attributes.find((item) => item.name === currentAttr.name.name)
       if (!decl) return result
       const span = currentAttr.value ?? { from: offset, to: offset }
-      for (const value of attributeValues(decl)) {
+      for (const value of attributeValues(current, decl)) {
         const quoted = escapeValue(value, currentAttr.quote ?? '"')
         const text = currentAttr.quote
           ? quoted + (currentAttr.closed ? '' : currentAttr.quote)
@@ -209,6 +222,7 @@ export function completion(
         : { from: offset, to: offset }
     if (currentAttr && span !== currentAttr.name) return result
     for (const attr of type.attributes) {
+      if (!suggestAttribute(current, attr.name)) continue
       if (current.attributes.some((item) => item !== currentAttr && item.name.name === attr.name))
         continue
       const value = escapeValue(plainAttribute(attr), '"')
@@ -263,9 +277,9 @@ export function hover(
   const offset = document.offset(position)
   const element = document.elementAt(offset, true)
   if (!element) return null
-  const declaration = chooseDeclaration(element)
-  if (!declaration) return null
-  const type = getType(declaration.type)
+  const context = contextFor(element)
+  if (!context) return null
+  const { declaration, type, model } = context
   const attr = element.attributes.find(
     (item) => matches(item.name, offset) || (item.value && matches(item.value, offset)),
   )
@@ -276,6 +290,7 @@ export function hover(
     const declaration = type?.attributes.find((item) => item.name === attr.name.name)
     if (!declaration) return null
     const simple = getSimpleType(declaration.type)
+    const suggestions = attributeValues(element, declaration)
     const lines = [
       code(declaration.name) +
         ' · ' +
@@ -284,6 +299,9 @@ export function hover(
       declaration.documentation ?? simple.documentation,
       simple.values &&
         'Allowed values: ' + simple.values.map((item) => code(JSON.stringify(item))).join(', '),
+      !simple.values &&
+        suggestions.length > 0 &&
+        'Suggested values: ' + suggestions.map(code).join(', '),
       declaration.default !== undefined && 'Default: ' + code(JSON.stringify(declaration.default)),
       declaration.fixed !== undefined && 'Fixed: ' + code(JSON.stringify(declaration.fixed)),
       simple.minLength !== undefined && 'Minimum length: ' + simple.minLength,
@@ -299,7 +317,9 @@ export function hover(
   const name =
     element.close && matches(element.close.name, offset) ? element.close.name : element.name
   if (!matches(name, offset)) return null
-  const children = [...contentModel(declaration.type).members.keys()]
+  const children = [...model.members.keys()].filter((name) =>
+    suggestChild(element, name, context.draft),
+  )
   const required = type?.attributes.filter((item) => item.required).map((item) => item.name) ?? []
   const lines = [
     code('<' + declaration.name + '>') + ' · ' + describeType(declaration.type),
